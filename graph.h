@@ -85,9 +85,12 @@ const int tabcos[512]=
 #define minimum(x, y)(int) ((x < y)?x:y)
 #define fminimum(x, y)(float) ((x < y)?x:y)
 
-//trace un point (nb_x est la longeur en x de ecran)
+// trace un point (nb_x est la longueur en x de ecran)
 inline void point(unsigned short *ecran, int x, int y, unsigned short coul, int nb_x)
 {
+#if defined(_M_X64) || defined(__x86_64__)
+	ecran[static_cast<size_t>(y) * nb_x + x] = coul;
+#else
 	__asm {
 		push eax
 		push edi
@@ -108,11 +111,17 @@ inline void point(unsigned short *ecran, int x, int y, unsigned short coul, int 
 		pop edi
 		pop eax
 	}
+#endif
 }
-
 
 inline void not_point(unsigned short *ecran, int x, int y, int nb_x, unsigned short mask)
 {
+#if defined(_M_X64) || defined(__x86_64__)
+	unsigned short& px = ecran[static_cast<size_t>(y) * nb_x + x];
+	if (px != 0) {
+		px ^= mask;
+	}
+#else
 	__asm {
 		push eax
 		push edi
@@ -136,13 +145,21 @@ suit:
 		pop edi
 		pop eax
 	}
+#endif
 }
 
-
-//trace une ligne verticale
+// trace une ligne verticale
 inline void vertical_ligne(unsigned short *ecran, int x, int y1, int y2, unsigned short coul, int nb_x)
 {
-
+#if defined(_M_X64) || defined(__x86_64__)
+	if (y1 > y2) { int tmp = y1; y1 = y2; y2 = tmp; }
+	unsigned short* p = ecran + static_cast<size_t>(y1) * nb_x + x;
+	int count = y2 - y1 + 1;
+	for (int i = 0; i < count; ++i) {
+		*p = coul;
+		p += nb_x;
+	}
+#else
 	__asm {
 		pushad
 
@@ -172,13 +189,27 @@ lop:	mov [edi], dx
 
 		popad
 	}
+#endif
 }
 
-
-//trace une ligne horizontale (2 pixels à la fois)
+// trace une ligne horizontale (2 pixels Ã  la fois)
 inline void horizontal_ligne(unsigned short *ecran, int y, int x1, int x2, unsigned short coul, int nb_x)
-//inline void horizontal_ligne(unsigned short *ecran, int y, int x1, int x2, unsigned int coul, int nb_x)
 {
+#if defined(_M_X64) || defined(__x86_64__)
+	if (x1 > x2) { int tmp = x1; x1 = x2; x2 = tmp; }
+	unsigned short* p = ecran + static_cast<size_t>(y) * nb_x + x1;
+	int count = x2 - x1 + 1;
+	
+	unsigned int coul32 = (static_cast<unsigned int>(coul) << 16) | coul;
+	if (count & 1) {
+		*p++ = coul;
+	}
+	int pairs = count >> 1;
+	unsigned int* p32 = reinterpret_cast<unsigned int*>(p);
+	for (int i = 0; i < pairs; ++i) {
+		p32[i] = coul32;
+	}
+#else
 	__asm {
 		pushad
 
@@ -199,12 +230,6 @@ x2supx1:
 		mov bx, ax
 		shl eax, 16
 		mov ax,bx
-/**
-		mov eax, coul
-		mov ebx, eax
-		shl eax, 16
-		or eax, ebx
-/**/
 		shr ecx,1
 		jnc pair
 		mov [edi], ax
@@ -221,12 +246,13 @@ pair:
 fin:
 		popad
 	}
+#endif
 }
 
 
 inline void point_taille(unsigned short *screen, int x, int y, int taille, unsigned short coul, int nb_x, int nb_y) {
 ///****/return;	
-	// réajustement coordonnées pour qu'elles ne dépassent l'écran
+	// r ajustement coordonn es pour qu'elles ne d passent l' cran
 	//x = maximum(x, 0); x = minimum(nb_x - 1, x);
 	//y = maximum(y, 0); y = minimum(nb_y - 1, y);
 	if( (x<0)||(x>=nb_x)||(y<0)||(y>=nb_y) ) return;
@@ -259,10 +285,10 @@ void ligne(unsigned short *ecran, int x1, int y1, int x2, int y2, unsigned short
 //trace une ligne transparente (16 bits)
 void ligne_trans(unsigned short *ecran, int x1, int y1, int x2, int y2, unsigned short coul, int width, int height, int mode555);
 
-// trace un graphe sur une ligne basé sur le data du wave
+// trace un graphe sur une ligne bas  sur le data du wave
 void ligne_graphe(unsigned short *screen, int x, int y1, int x2, int y2, unsigned short coul, unsigned int width, unsigned int height, unsigned char *wavedata, int type);
 
-// trace un graphe mathématique dont le style est passé en param
+// trace un graphe math matique dont le style est pass  en param
 void SuperGraphe(unsigned short *screen, int x, int y, int diam, int taillept, int nbpoint, int ang, int param, unsigned short coul, unsigned int nb_x, unsigned int nb_y, int style);
 
 #endif  // _GRAPH_H

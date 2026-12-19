@@ -1,1225 +1,141 @@
 #include "objet_transformation.h"
+#include <cmath>
+using std::abs;
 
-
-//le fade
-void FadeOut(USHORT *screen, UINT nb_x, UINT nb_y, int mode555, int supportMMX)       
+void FadeOut(USHORT *screen, UINT nb_x, UINT nb_y, int mode555, int supportMMX)
 {
-	if(supportMMX)
-	if(!(mode555))
-		_asm
-		{
-			pushad
-
-			mov eax, nb_y
-			mov esi, screen
-			mul nb_x
-			mov ebp, eax 
-			shr ebp, 2 // ebp = nombre de pixel à rendre / 4 (car 4 pixels d'un coup)
-
-			pxor mm1, mm1
-			pxor mm3, mm3
-			pxor mm4, mm4
-			pxor mm5, mm5
-			pxor mm6, mm6
-			pxor mm7, mm7
-			
-			mov ebx, 0x08000800	//masque de décrementation composante rouge
-			movd mm1, ebx
-			
-			por mm3, mm1
-			psllq mm3, 32
-			por mm3, mm1
-			
-			mov ebx, 0x00010001	//masque de décrementation composante bleue
-			movd mm1, ebx
-			
-			por mm4, mm1
-			psllq mm4, 32
-			por mm4, mm1
-
-			mov ebx, 0xF800F800	//masque de récuperation composante rouge
-			movd mm1, ebx
-
-			por mm5, mm1
-			psllq mm5, 32
-			por mm5, mm1
-
-			mov ebx, 0x07C007C0	//masque de récuperation composante verte
-			movd mm1, ebx
-
-			por mm6, mm1
-			psllq mm6, 32
-			por mm6, mm1
-
-			mov ebx, 0x001F001F	//masque de récuperation composante bleue
-			movd mm1, ebx
-
-			por mm7, mm1
-			psllq mm7, 32
-			por mm7, mm1
-
-			ALIGN 16
-fadeout22:
-			
-			movq mm0, [esi]
-			movq mm1, mm0
-			movq mm2, mm0
-			pand mm0, mm5	// composante rouge
-			pand mm1, mm6	// composante verte
-			pand mm2, mm7	// et la composante bleue
-			psllw mm1, 5	// décalage de 5 pour avoir le même alignement des bits que la composante rouge
-			psubusw mm0, mm3	// on soustrait 1 à chaque composante avec saturation
-			psubusw mm1, mm3
-			psubusw mm2, mm4
-			psrlw mm1, 5	// on restore la composante verte
-			paddw mm0, mm2	// et on fait la somme des composante 
-			add esi,8
-			paddw mm0, mm1
-		
-			dec ebp
-			movq [esi - 8], mm0
-			jnz fadeout22
-
-			emms
-			
-			popad
-	}
-	else
-		_asm
-		{
-			pushad
-
-			mov eax, nb_y
-			mov esi, screen
-			mul nb_x
-			mov ebp, eax 
-			shr ebp, 2 // ebp = nombre de pixel à rendre / 4 (car 4 pixels d'un coup)
-			pxor mm1, mm1
-			pxor mm3, mm3
-			pxor mm4, mm4
-			pxor mm5, mm5
-			pxor mm6, mm6
-			pxor mm7, mm7
-			
-			mov ebx, 0x04000400	//masque de décrementation composante rouge
-			movd mm1, ebx
-			
-			por mm3, mm1
-			psllq mm3, 32
-			por mm3, mm1
-			
-			mov ebx, 0x00010001	//masque de décrementation composante bleue
-			movd mm1, ebx
-			
-			por mm4, mm1
-			psllq mm4, 32
-			por mm4, mm1
-
-			mov ebx, 0x7C007C00	//masque de récuperation composante rouge
-			movd mm1, ebx
-
-			por mm5, mm1
-			psllq mm5, 32
-			por mm5, mm1
-
-			mov ebx, 0x03E003E0	//masque de récuperation composante verte
-			movd mm1, ebx
-
-			por mm6, mm1
-			psllq mm6, 32
-			por mm6, mm1
-
-			mov ebx, 0x001F001F	//masque de récuperation composante bleue
-			movd mm1, ebx
-
-			por mm7, mm1
-			psllq mm7, 32
-			por mm7, mm1
-
-			ALIGN 16
-fadeout32:
-			
-			movq mm0, [esi]
-			movq mm1, mm0
-			movq mm2, mm0
-			pand mm0, mm5	// composante rouge
-			pand mm1, mm6	// composante verte
-			pand mm2, mm7	// et la composante bleue
-			psllw mm1, 5	// décalage de 5 pour avoir le même alignement des bits que la composante rouge
-			psubusw mm0, mm3	// on soustrait 1 à chaque composante avec saturation
-			psubusw mm1, mm3
-			psubusw mm2, mm4
-			psrlw mm1, 5	// on restore la composante verte
-			paddw mm0, mm2	// et on fait la somme des composante 
-			add esi,8
-			paddw mm0, mm1
-
-			dec ebp
-			movq [esi - 8], mm0
-			jnz fadeout32
-
-			emms
-			
-			popad
-	}
-	else
-	if(!(mode555))
-		_asm
-		{
-			pushad
-
-			mov eax, nb_y
-			mov esi, screen
-			mul nb_x
-			mov ebp, eax  // ebp = nombre de pixel à rendre
-
-			xor eax, eax
-			xor ebx, ebx
-
-			ALIGN 16
-fadeout2:
-
-			mov ax, [esi]
-
-			mov bx, ax
-			and ax, 0xF81F
-			jz bleu_0_1	
-			test ah, ah
-			jz rouge_0_1
-			sub ah, 0x8
-			test al, al
-			jz bleu_0_1
-rouge_0_1:
-			dec al
-bleu_0_1:
-			and bx, 0x7C0
-			jz vert_0_1
-			sub bx, 0x40
-vert_0_1:
-			add esi, 2
-			or ax, bx
-		
-
-			dec ebp
-			mov [esi - 2], ax
-			jnz fadeout2
-
-			popad
-	}
-	else
-		_asm
-		{
-			pushad
-
-			mov eax, nb_y
-			mov esi, screen
-			mul nb_x
-			mov ecx, eax  
-
-			xor eax, eax
-			xor ebx, ebx
-
-			ALIGN 16
-fadeout3:
-			mov ax, [esi]
-
-			mov bx, ax
-			and ax, 0x7C1F
-			jz others_0_12
-			test ah, ah
-			jz rouge_0_12
-			sub ax, 0x400
-rouge_0_12:
-			dec ax
-others_0_12:
-			and bx, 0x3E0
-			jz vert_0_12
-			sub bx, 0x40
-vert_0_12:
-			add esi, 2
-			or ax, bx
-			
-			dec ecx
-			mov [esi - 2], ax
-			jnz fadeout3
-
-			popad
-	}
+const size_t total = static_cast<size_t>(nb_x) * nb_y;
+if (!mode555) {
+for (size_t i = 0; i < total; ++i) {
+USHORT px = screen[i];
+USHORT r = (px & 0xF800);
+USHORT g = (px & 0x07C0);
+USHORT b = (px & 0x001F);
+if (r >= 0x0800) r -= 0x0800;
+if (g >= 0x0040) g -= 0x0040;
+if (b >= 0x0001) b -= 0x0001;
+screen[i] = r | g | b;
+}
+} else {
+for (size_t i = 0; i < total; ++i) {
+USHORT px = screen[i];
+USHORT r = (px & 0x7C00);
+USHORT g = (px & 0x03E0);
+USHORT b = (px & 0x001F);
+if (r >= 0x0400) r -= 0x0400;
+if (g >= 0x0040) g -= 0x0040;
+if (b >= 0x0001) b -= 0x0001;
+screen[i] = r | g | b;
+}
+}
 }
 
-
-
-//le blur ...
 void Quick(USHORT *screen, UINT nb_x, UINT nb_y, int mode555, int supportMMX)
 {
-if(supportMMX)
-if(mode555)
-__asm {
-	pushad
-	
-	mov esi, screen
-	mov eax, nb_y
-	xor edi, edi
-	mul nb_x
-	xor edx, edx
-	mov ecx, eax
-	shr ecx, 2	// nombre de pix 16 bits à rendre en blur / 4 (car 4 pixs rendus d'un coup)
+const size_t total = static_cast<size_t>(nb_x) * nb_y;
+if (total == 0) return;
 
-	pxor mm1, mm1
-	pxor mm6, mm6
-	pxor mm7, mm7
-			
-	mov ebx, 0x7C1F7C1F	//masque de récuperation composante rouge et bleue
-	movd mm1, ebx
-
-	por mm6, mm1
-	psllq mm6, 32
-	por mm6, mm1
-
-	mov ebx, 0x03E003E0	//masque de récuperation composante verte
-	movd mm1, ebx
-
-	por mm7, mm1
-	psllq mm7, 32
-	por mm7, mm1
-
-
-	ALIGN 16
-blurmore3:
-
-
-	movq mm0, [esi]
-	movq mm1, mm0
-	movq mm2, [esi + 2]
-	movq mm3, mm2
-
-	pand mm0, mm6
-	pand mm1, mm7
-	pand mm2, mm6
-	pand mm3, mm7
-
-	psrlw mm0, 1
-	psrlw mm1, 1
-	psrlw mm2, 1
-	psrlw mm3, 1
-
-	paddusw mm0, mm2
-	paddusw mm1, mm3
-
-	pand mm0, mm6
-	pand mm1, mm7
-
-	add esi, 8
-	paddw mm0, mm1
-
-	dec ecx
-
-	movq [esi - 8], mm0
-	jnz blurmore3
-
-	emms
-	
-	popad
-	}
-else
-__asm {
-	pushad
-	
-	mov esi, screen
-	mov eax, nb_y
-	xor edi, edi
-	mul nb_x
-	xor edx, edx
-	mov ecx, eax
-	shr ecx, 2	// nombre de pix 16 bits à rendre en blur / 4 (car 4 pixs rendus d'un coup)
-
-	pxor mm1, mm1
-	pxor mm6, mm6
-	pxor mm7, mm7
-			
-	mov ebx, 0xF81FF81F	//masque de récuperation composante rouge et bleue
-	movd mm1, ebx
-
-	por mm6, mm1
-	psllq mm6, 32
-	por mm6, mm1
-
-	mov ebx, 0x07C007C0	//masque de récuperation composante verte
-	movd mm1, ebx
-
-	por mm7, mm1
-	psllq mm7, 32
-	por mm7, mm1
-
-
-	ALIGN 16
-blurmore4:
-
-
-	movq mm0, [esi]		// les 4 premiers pixels
-	movq mm1, mm0
-	movq mm2, [esi + 2]	// les 4 pixels (se situant un pixel plus loin)
-	movq mm3, mm2
-
-	pand mm0, mm6		// les composantes bleues et rouges
-	pand mm1, mm7		// les composantes vertes
-	pand mm2, mm6
-	pand mm3, mm7
-
-	psrlw mm0, 1
-	psrlw mm1, 1
-	psrlw mm2, 1
-	psrlw mm3, 1
-
-	paddusw mm0, mm2
-	paddusw mm1, mm3
-
-	pand mm0, mm6
-	pand mm1, mm7
-
-	add esi, 8
-	paddw mm0, mm1
-
-	dec ecx
-
-	movq [esi - 8], mm0
-	jnz blurmore4
-
-	emms
-	
-	popad
-	}
-else
-if(mode555)
-__asm {
-	pushad
-	
-	mov esi, screen
-	mov eax, nb_y
-	xor edi, edi
-	mul nb_x
-	xor edx, edx
-	mov ecx, eax		; nombre de pix 16 bits à rendre en blur
-
-	ALIGN 16
-blurmore:
-	mov ax, [esi]
-	add esi, 2
-	shr ax, 1
-	mov bx, ax
-	and ax, 0x3C0F
-	and bx, 0x01E0
-	add di, ax
-	add dx, bx
-	add dx, di
-	dec ecx
-	mov [esi - 2], dx
-	mov di, ax
-	mov dx, bx
-	jnz blurmore
-
-	popad
-	}
-else
-__asm {
-	pushad
-	
-	mov esi, screen
-	mov eax, nb_y
-	xor edi, edi
-	mul nb_x
-	xor edx, edx
-	mov ecx, eax		; nombre de pix 16 bits à rendre en blur
-
-	ALIGN 16
-blurmore2:
-	mov ax, [esi]
-	add esi, 2
-	shr ax, 1
-	mov bx, ax
-	and ax, 0x780F
-	and bx, 0x03E0
-	add di, ax
-	add dx, bx
-	add dx, di
-	dec ecx
-	mov [esi - 2], dx
-	mov di, ax
-	mov dx, bx
-	jnz blurmore2
-
-	popad
-	}
+if (mode555) {
+for (size_t i = 0; i < total; ++i) {
+USHORT c0 = screen[i];
+USHORT c1 = screen[i + 1];
+USHORT rb = (((c0 & 0x7C1F) >> 1) + ((c1 & 0x7C1F) >> 1)) & 0x7C1F;
+USHORT g  = (((c0 & 0x03E0) >> 1) + ((c1 & 0x03E0) >> 1)) & 0x03E0;
+screen[i] = rb | g;
+}
+} else {
+for (size_t i = 0; i < total; ++i) {
+USHORT c0 = screen[i];
+USHORT c1 = screen[i + 1];
+USHORT rb = (((c0 & 0xF81F) >> 1) + ((c1 & 0xF81F) >> 1)) & 0xF81F;
+USHORT g  = (((c0 & 0x07C0) >> 1) + ((c1 & 0x07C0) >> 1)) & 0x07C0;
+screen[i] = rb | g;
+}
+}
 }
 
+void Normal(USHORT* ecran_courant, USHORT* ecran_precedent, UINT nb_x, UINT nb_y, int mode555, int supportMMX, int nb_pix)
+{
+size_t count = nb_pix ? static_cast<size_t>(nb_pix) : (static_cast<size_t>(nb_y - 2) * nb_x - 2);
+const size_t row2 = static_cast<size_t>(nb_x) * 2;
+const USHORT* esi = ecran_precedent;
+USHORT* edi = ecran_courant + nb_x + 1;
 
-void Normal(USHORT* ecran_courant, USHORT* ecran_precedent, UINT nb_x, UINT nb_y, int mode555, int supportMMX, int nb_pix) {
-	if(supportMMX)
-	if(!(mode555))
-		__asm {
-			pushad
-
-			mov eax, nb_y
-			mov esi, ecran_precedent
-			sub eax, 2
-			mov ecx, nb_x
-			mov edi, ecran_courant
-			mul ecx
-			sub eax, 2
-			mov edx, ecx
-			test nb_pix, 0xFFFFFFFF
-			jz nb_pix_zero
-			mov eax, nb_pix
-nb_pix_zero:
-
-			mov ecx, eax  // ecx contient le nombre de pixel à rendre
-			add edx, edx  // edx contient le nb de pixel / ligne * 2
-
-			pxor mm6, mm6
-			pxor mm7, mm7
-			pxor mm0, mm0
-			pxor mm1, mm1
-			
-			mov ebx, 0xF81F
-			movd mm0, ebx
-			mov ebx, 0x7C0
-			movd mm1, ebx
-
-			por mm6, mm0
-			psllq mm6, 32
-			por mm6, mm0
-
-			por mm7, mm1
-			psllq mm7, 32
-			por mm7, mm1
-			
-			ALIGN 16
-boucleblur:
-
-			movq mm0, [esi]
-			movq mm2, [esi + 2*edx]
-			movq mm1, mm0
-			movq mm3, mm2
-			pand mm0, mm6	// on garde les composantes RB et RB des pixels 1 et 3 (dans les 48 bits de poids faibles) du haut
-			pand mm1, mm7	// on garde les composantes V et V des pixels 1 et 3 (dans les 48 bits de poids forts) du haut
-			pand mm2, mm6	// on garde les composantes RB et RB des pixels 1 et 3 (dans les 48 bits de poids faibles) du bas
-			pand mm3, mm7	// on garde les composantes V et V des pixels 1 et 3 (dans les 48 bits de poids forts) du bas
-
-			paddd mm0, mm2	//on additionne les blocs de composantes (16 bits) entre eux
-			paddd mm1, mm3	//normalement on n'a pas de saturation ...
-
-			movd eax, mm0	//on charge les premières composantes RB dans eax (pixels gauches)
-			movd ebx, mm1	//on charge les premières composantes V dans ebx (pixels gauches)
-			psrlq mm0, 32
-			psrlq mm1, 32  
-			
-			movd ebp, mm0
-			add edi, 2
-			add eax, ebp	//et on ajoute les autres composantes RB
-			add esi, 2		// on passe au pixel suivant
-			movd ebp, mm1
-			shr eax, 2		// moyenne des 4
-			add ebx, ebp	//et on ajoute les autres composantes V
-			
-			and eax, 0xF81F
-			
-			//pas pairable :(
-			shr ebx, 2
-			and ebx, 0x7C0
-			or eax, ebx
-			
-			dec ecx
-			mov [edi + edx], ax  
-			jnz boucleblur
-			
-			emms
-
-			popad
-	}
-	else
-		__asm {
-			pushad
-
-			mov esi, ecran_precedent
-			mov edi, ecran_courant
-			mov ecx, nb_x
-			mov eax, nb_y
-			sub eax, 2
-			mul ecx
-			mov edx, ecx
-			sub eax, 2
-			test nb_pix, 0xFFFFFFFF
-			jz nb_pix_zero2
-			mov eax, nb_pix
-nb_pix_zero2:
-
-			mov ecx, eax  // ecx contient le nombre de pixel à rendre
-			add edx, edx  // edx contient le nb de pixel / ligne * 2
-
-			pxor mm6, mm6
-			pxor mm7, mm7
-			pxor mm0, mm0
-			pxor mm1, mm1
-			
-			mov ebx, 0x7C1F
-			movd mm0, ebx
-			mov ebx, 0x3E0
-			movd mm1, ebx
-
-			por mm6, mm0
-			psllq mm6, 32
-			por mm6, mm0
-
-			por mm7, mm1
-			psllq mm7, 32
-			por mm7, mm1
-			
-			ALIGN 16
-boucleblur2:
-
-			movq mm0, [esi]
-			movq mm1, mm0
-			pand mm0, mm6	// on garde les composantes RB et RB des pixels 1 et 3 (dans les 48 bits de poids faibles) du haut
-			pand mm1, mm7	// on garde les composantes V et V des pixels 1 et 3 (dans les 48 bits de poids forts) du haut
-			
-			movq mm2, [esi + 2*edx]
-			movq mm3, mm2
-			pand mm2, mm6	// on garde les composantes RB et RB des pixels 1 et 3 (dans les 48 bits de poids faibles) du bas
-			pand mm3, mm7	// on garde les composantes V et V des pixels 1 et 3 (dans les 48 bits de poids forts) du bas
-
-			paddd mm0, mm2	//on additionne les blocs de composantes (16 bits) entre eux
-			paddd mm1, mm3	//normalement on n'a pas de saturation ...
-
-			movd eax, mm0	//on charge les premières composantes RB dans eax (pixels gauches)
-			movd ebx, mm1	//on charge les premières composantes V dans ebx (pixels gauches)
-			psrlq mm0, 32
-			psrlq mm1, 32  
-
-			movd ebp, mm0
-			add edi, 2
-			add eax, ebp	//et on ajoute les autres composantes RB
-			add esi, 2  // on passe au pixel suivant
-			movd ebp, mm1
-			shr eax, 2  // moyenne des 4
-			add ebx, ebp	//et on ajoute les autres composantes V
-			and eax, 0x7C1F
-			
-			//pas pairable :(
-			shr ebx, 2
-			and ebx, 0x3E0
-			or eax, ebx
-			
-			dec ecx
-			mov [edi + edx], ax  
-			jnz boucleblur2
-		
-			emms
-
-			popad
-	}
-	else
-	if(!(mode555))
-		__asm {
-			pushad
-
-			mov esi, ecran_precedent
-			mov edi, ecran_courant
-			mov ecx, nb_x
-			mov eax, nb_y
-			sub esp,4  // on s'alloue un emplacement pile
-			sub eax, 2
-			mul ecx
-			mov edx, ecx
-			sub eax, 2
-			test nb_pix, 0xFFFFFFFF
-			jz nb_pix_zero3
-			mov eax, nb_pix
-nb_pix_zero3:
-
-			mov [esp], eax  // [esp] contient le nombre de pixel à rendre
-			add edx, edx  // edx contient le nb de pixel / ligne * 2
-
-			xor eax, eax
-			xor ecx, ecx
-			xor ebp, ebp
-			xor ebx, ebx
-
-			ALIGN 16
-boucleblur3:
-			mov ax, [esi]
-			mov bx, ax
-			and ax, 0xF81F // on isole les composantes rouge et bleue (en mode 555 c 0x7C1F)
-			and bx, 0x7C0  // on isole les 5 bits de poids fort de la composante verte (0x3C0 en mode 555)
-			mov cx, ax
-			mov bp, bx
-
-			mov ax, [esi + 4]
-			mov bx, ax
-			and ax, 0xF81F // on isole les composantes rouges et bleu (en mode 555 c 0x7C1F)
-			and bx, 0x7C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 2 * edx]
-			mov bx, ax
-			and ax, 0xF81F
-			and bx, 0x7C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 2 * edx + 4]
-			mov bx, ax
-			and ax, 0xF81F
-			and bx, 0x7C0 
-			add ecx, eax
-			add ebp, ebx
-
-			shr ecx, 2  // moyenne des 4
-			shr ebp, 2
-
-			and ecx, 0xF81F
-			and ebp, 0x7C0
-
-			add edi, 2
-			or ecx, ebp
-			add esi, 2  // on passe au pixel suivant
-
-			dec dword ptr [esp]  //mettre le dec juste avant le jnz si ça foire
-			mov [edi + edx], cx  
-			jnz boucleblur3
-		
-			add esp, 4  // on libère l'emplacement pile
-			popad
-	}
-	else
-		__asm {
-			pushad
-
-			mov esi, ecran_precedent
-			mov edi, ecran_courant
-			mov ecx, nb_x
-			mov eax, nb_y
-			sub esp,4  // on s'alloue un emplacement pile
-			sub eax, 2
-			mul ecx
-			mov edx, ecx
-			sub eax, 2
-			test nb_pix, 0xFFFFFFFF
-			jz nb_pix_zero4
-			mov eax, nb_pix
-nb_pix_zero4:
-
-			mov [esp], eax  // [esp] contient le nombre de pixel à rendre
-			add edx, edx  // edx contient le nb de pixel / ligne * 2
-
-			xor eax, eax
-			xor ebx, ebx
-			xor ecx, ecx
-			xor ebp, ebp
-
-			ALIGN 16
-boucleblur4:
-			mov ax, [esi]
-			mov bx, ax
-			and ax, 0x7C1F
-			and bx, 0x3C0 
-			mov cx, ax
-			mov bp, bx
-
-			mov ax, [esi + 4]
-			mov bx, ax
-			and ax, 0x7C1F
-			and bx, 0x3C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 2 * edx]
-			mov bx, ax
-			and ax, 0x7C1F
-			and bx, 0x3C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 2 * edx + 4]
-			mov bx, ax
-			and ax, 0x7C1F
-			and bx, 0x3C0 
-			add ecx, eax
-			add ebp, ebx
-
-			shr ecx, 2  
-			shr ebp, 2
-
-			and ecx, 0x7C1F
-			and ebp, 0x3C0
-
-			add edi, 2
-			or ecx, ebp
-			add esi, 2  
-			
-
-			dec dword ptr [esp]
-			mov [edi + edx], cx  
-			jnz boucleblur4
-		
-			add esp, 4 
-			popad
-	}
-
-	if(!nb_pix) {
-		ZeroMemory(ecran_courant + (nb_x * (nb_y - 2)) + (nb_x - 1), (nb_x + 1) * sizeof(short));
-		ZeroMemory(ecran_courant, (nb_x + 1) * sizeof(short));
-	}
+if (!mode555) {
+for (size_t i = 0; i < count; ++i) {
+USHORT p0 = esi[i];
+USHORT p1 = esi[i + 2];
+USHORT p2 = esi[i + row2];
+USHORT p3 = esi[i + row2 + 2];
+UINT rb = ((p0 & 0xF81F) + (p1 & 0xF81F) + (p2 & 0xF81F) + (p3 & 0xF81F)) >> 2;
+UINT g  = ((p0 & 0x07C0) + (p1 & 0x07C0) + (p2 & 0x07C0) + (p3 & 0x07C0)) >> 2;
+edi[i] = static_cast<USHORT>((rb & 0xF81F) | (g & 0x07C0));
+}
+} else {
+for (size_t i = 0; i < count; ++i) {
+USHORT p0 = esi[i];
+USHORT p1 = esi[i + 2];
+USHORT p2 = esi[i + row2];
+USHORT p3 = esi[i + row2 + 2];
+UINT rb = ((p0 & 0x7C1F) + (p1 & 0x7C1F) + (p2 & 0x7C1F) + (p3 & 0x7C1F)) >> 2;
+UINT g  = ((p0 & 0x03C0) + (p1 & 0x03C0) + (p2 & 0x03C0) + (p3 & 0x03C0)) >> 2;
+edi[i] = static_cast<USHORT>((rb & 0x7C1F) | (g & 0x03C0));
+}
 }
 
+if (!nb_pix) {
+ZeroMemory(ecran_courant + (static_cast<size_t>(nb_x) * (nb_y - 2)) + (nb_x - 1), (nb_x + 1) * sizeof(short));
+ZeroMemory(ecran_courant, (nb_x + 1) * sizeof(short));
+}
+}
 
 void Slow(USHORT *ecran_courant, USHORT *ecran_precedent, UINT nb_x, UINT nb_y, int mode555, int supportMMX, int nb_pix)
 {
-	if(supportMMX)
-	if(!(mode555))
-		__asm {
-			pushad
+size_t count = nb_pix ? static_cast<size_t>(nb_pix) : (static_cast<size_t>(nb_y - 2) * nb_x - 2);
+const size_t row1 = static_cast<size_t>(nb_x);
+const size_t row2 = static_cast<size_t>(nb_x) * 2;
+const USHORT* esi = ecran_precedent;
+USHORT* edi = ecran_courant + nb_x + 1;
 
-			mov esi, ecran_precedent
-			mov edi, ecran_courant
-			mov ecx, nb_x
-			mov eax, nb_y
-			sub eax, 2
-			mul ecx
-			mov edx, ecx
-			sub eax, 2
-			test nb_pix, 0xFFFFFFFF
-			jz nb_pix_zero
-			mov eax, nb_pix
-nb_pix_zero:
-
-			mov ecx, eax  // ecx contient le nombre de pixel à rendre
-			add edx, edx  // edx contient le nb de pixel / ligne * 2
-			
-			pxor mm0, mm0
-			pxor mm1, mm1
-			pxor mm2, mm2
-			pxor mm3, mm3
-			pxor mm4, mm4
-			pxor mm5, mm5
-			pxor mm6, mm6
-			pxor mm7, mm7
-
-			mov ebx, 0x07C0F81F
-			movd mm0, ebx
-			movd mm3, ebx
-			mov ebx, 0x07C00000
-			movd mm1, ebx
-
-			mov ebx, 0x0000F81F
-			movd mm2, ebx
-		
-			por mm4, mm0
-			psllq mm4, 32
-			por mm4, mm1
-
-			por mm5, mm2
-			psllq mm5, 32
-			por mm5, mm3
-
-			pxor mm0, mm0
-		
-			por mm6, mm1
-			psllq mm6, 32
-			por mm6, mm1
-
-			por mm7, mm2
-			psllq mm7, 32
-			por mm7, mm2
-			
-			ALIGN 16
-
-boucleblur:
-			movq mm0, [esi]
-			movq mm1, mm0
-			psllq mm0,16
-			pand mm1, mm5	// on garde les composantes RB, V et RB des 3 pixels (dans les 48 bits de poids faibles)
-			pand mm0, mm4	// on garde les composantes V , RB et V des 3 pixels (dans les 48 bits de poids forts)
-			
-			movq mm2, [esi + edx]
-			movq mm3, mm2
-			psllq mm2,16
-			pand mm3, mm7	// on garde les composantes RB, RB des pixels 1 et 3 (dans les 48 bits de poids faibles)
-			pand mm2, mm6	// on garde les composantes V et V des pixels 1 et 3 (dans les 48 bits de poids forts)
-
-			paddd mm1, mm3	// normalement on n'a pas de saturation ...
-			paddd mm0, mm2	// on additionne les blocs de composantes (16 bits) entre eux
-
-			movq mm2, [esi + edx * 2]
-			movq mm3, mm2
-			psllq mm2,16
-			pand mm3, mm5	// on garde les composantes RB, V et RB des 3 pixels
-			pand mm2, mm4	// on garde les composantes V , RB et V des 3 pixels
-			
-			paddd mm1, mm3
-			paddd mm0, mm2	// on additionne les blocs de composantes (16 bits) entre eux
-
-			psrlq mm0, 16
-
-			movq mm3, mm1
-			movq mm2, mm0
-			psrlq mm3, 16
-			psrlq mm2, 16
-			paddd mm0, mm3
-			paddd mm1, mm2
-			psrlq mm3, 16
-			psrlq mm2, 16
-			paddd mm1, mm3
-			paddd mm0, mm2
-			psrlq mm1, 3
-			psrlq mm0, 3
-
-			movd eax, mm1
-			movd ebx, mm0
-			and eax, 0xF81F
-			and ebx, 0x7C0
-			add edi, 2
-			add esi, 2		// on passe au pixel suivant
-			add eax, ebx	// on mélange les composantes
-			
-			dec ecx
-			mov [edi + edx], ax
-
-			jnz boucleblur
-		
-			emms
-			popad
-		}
-	else
-		__asm {
-			pushad
-
-			mov esi, ecran_precedent
-			mov edi, ecran_courant
-			mov ecx, nb_x
-			mov eax, nb_y
-			sub eax, 2
-			mul ecx
-			mov edx, ecx
-			sub eax, 2
-			test nb_pix, 0xFFFFFFFF
-			jz nb_pix_zero2
-			mov eax, nb_pix
-nb_pix_zero2:
-
-			mov ecx, eax  // ecx contient le nombre de pixel à rendre
-			add edx, edx  // edx contient le nb de pixel / ligne * 2
-			
-			pxor mm0, mm0
-			pxor mm1, mm1
-			pxor mm2, mm2
-			pxor mm3, mm3
-			pxor mm4, mm4
-			pxor mm5, mm5
-			pxor mm6, mm6
-			pxor mm7, mm7
-
-			mov ebx, 0x03E07C1F
-			movd mm0, ebx
-			movd mm3, ebx
-			mov ebx, 0x03E00000
-			movd mm1, ebx
-
-			mov ebx, 0x00007C1F
-			movd mm2, ebx
-		
-			por mm4, mm0
-			psllq mm4, 32
-			por mm4, mm1
-
-			por mm5, mm2
-			psllq mm5, 32
-			por mm5, mm3
-
-			pxor mm0, mm0
-		
-			por mm6, mm1
-			psllq mm6, 32
-			por mm6, mm1
-
-			por mm7, mm2
-			psllq mm7, 32
-			por mm7, mm2
-			
-			ALIGN 16
-
-boucleblur2:
-			movq mm0, [esi]
-			movq mm1, mm0
-			psllq mm0,16
-			pand mm1, mm5	// on garde les composantes RB, V et RB des 3 pixels (dans les 48 bits de poids faibles)
-			pand mm0, mm4	// on garde les composantes V , RB et V des 3 pixels (dans les 48 bits de poids forts)
-			
-			movq mm2, [esi + edx]
-			movq mm3, mm2
-			psllq mm2,16
-			pand mm3, mm7	// on garde les composantes RB, RB des pixels 1 et 3 (dans les 48 bits de poids faibles)
-			pand mm2, mm6	// on garde les composantes V et V des pixels 1 et 3 (dans les 48 bits de poids forts)
-
-			paddd mm1, mm3	// normalement on n'a pas de saturation ...
-			paddd mm0, mm2	// on additionne les blocs de composantes (16 bits) entre eux
-
-			movq mm2, [esi + edx * 2]
-			movq mm3, mm2
-			psllq mm2,16
-			pand mm3, mm5	// on garde les composantes RB, V et RB des 3 pixels
-			pand mm2, mm4	// on garde les composantes V , RB et V des 3 pixels
-			
-			paddd mm1, mm3
-			paddd mm0, mm2	// on additionne les blocs de composantes (16 bits) entre eux
-
-			psrlq mm0, 16
-
-			movq mm3, mm1
-			movq mm2, mm0
-			psrlq mm3, 16
-			psrlq mm2, 16
-			paddd mm0, mm3
-			paddd mm1, mm2
-			psrlq mm3, 16
-			psrlq mm2, 16
-			paddd mm1, mm3
-			paddd mm0, mm2
-			psrlq mm1, 3
-			psrlq mm0, 3
-
-			movd eax, mm1
-			movd ebx, mm0
-			and eax, 0x7C1F
-			and ebx, 0x3E0
-			add edi, 2
-			add esi, 2		// on passe au pixel suivant
-			add eax, ebx	// on mélange les composantes
-			
-			
-			dec ecx
-			mov [edi + edx], ax
-
-			jnz boucleblur2
-		
-			emms
-			popad
-		}
-	else
-	if(!(mode555))
-		__asm {
-			pushad
-
-			mov esi, ecran_precedent
-			mov edi, ecran_courant
-			mov ecx, nb_x
-			mov eax, nb_y
-			sub esp,4  // on s'alloue un emplacement pile
-			sub eax, 2
-			mul ecx
-			mov edx, ecx
-			sub eax, 2
-			test nb_pix, 0xFFFFFFFF
-			jz nb_pix_zero3
-			mov eax, nb_pix
-nb_pix_zero3:
-
-			mov [esp], eax  // [esp] contient le nombre de pixel à rendre
-			add edx, edx  // edx contient le nb de pixel / ligne * 2
-
-			xor eax, eax
-			xor ebx, ebx
-			xor ecx, ecx
-			xor ebp, ebp
-
-			ALIGN 16
-boucleblur23:
-			mov ax, [esi]
-			mov bx, ax
-			and ax, 0xF81F // on isole les composantes rouge et bleue (en mode 555 c 0x7C1F)
-			and bx, 0x7C0  // on isole les 5 bits de poids fort de la composante verte (0x3C0 en mode 555)
-			mov cx, ax
-			mov bp, bx
-
-			mov ax, [esi + 2]
-			mov bx, ax
-			and ax, 0xF81F // on isole les composantes rouges et bleu (en mode 555 c 0x7C1F)
-			and bx, 0x7C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 4]
-			mov bx, ax
-			and ax, 0xF81F // on isole les composantes rouges et bleu (en mode 555 c 0x7C1F)
-			and bx, 0x7C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + edx]
-			mov bx, ax
-			and ax, 0xF81F // on isole les composantes rouges et bleu (en mode 555 c 0x7C1F)
-			and bx, 0x7C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + edx + 4]
-			mov bx, ax
-			and ax, 0xF81F // on isole les composantes rouges et bleu (en mode 555 c 0x7C1F)
-			and bx, 0x7C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 2 * edx]
-			mov bx, ax
-			and ax, 0xF81F
-			and bx, 0x7C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 2 * edx + 2]
-			mov bx, ax
-			and ax, 0xF81F // on isole les composantes rouges et bleu (en mode 555 c 0x7C1F)
-			and bx, 0x7C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 2 * edx + 4]
-			mov bx, ax
-			and ax, 0xF81F
-			and bx, 0x7C0 
-			add ecx, eax
-			add ebp, ebx
-
-			shr ecx, 3  // moyenne des 8
-			shr ebp, 3
-
-			and ecx, 0xF81F
-			and ebp, 0x7C0
-
-			add edi, 2
-			or ecx, ebp
-			add esi, 2  // on passe au pixel suivant
-			
-
-			dec dword ptr [esp]  //mettre le dec juste avant le jnz si ça foire
-			mov [edi + edx], cx  
-			jnz boucleblur23
-		
-			add esp, 4  // on libère l'emplacement pile
-			popad
-	}
-	else
-		__asm {
-			pushad
-
-			mov esi, ecran_precedent
-			mov edi, ecran_courant
-			mov ecx, nb_x
-			mov eax, nb_y
-			sub esp,4  // on s'alloue un emplacement pile
-			sub eax, 2
-			mul ecx
-			mov edx, ecx
-			sub eax, 2
-			test nb_pix, 0xFFFFFFFF
-			jz nb_pix_zero4
-			mov eax, nb_pix
-nb_pix_zero4:
-
-			mov [esp], eax  // [esp] contient le nombre de pixel à rendre
-			add edx, edx  // edx contient le nb de pixel / ligne * 2
-
-			xor eax, eax
-			xor ebx, ebx
-			xor ecx, ecx
-			xor ebp, ebp
-
-			ALIGN 16
-boucleblur22:
-			mov ax, [esi]
-			mov bx, ax
-			and ax, 0x7C1F
-			and bx, 0x3C0 
-			mov cx, ax
-			mov bp, bx
-
-			mov ax, [esi + 2]
-			mov bx, ax
-			and ax, 0x7C1F // on isole les composantes rouges et bleu (en mode 555 c 0x7C1F)
-			and bx, 0x3C0 
-			add ecx, eax
-			add ebp, ebx
-
-
-			mov ax, [esi + 4]
-			mov bx, ax
-			and ax, 0x7C1F
-			and bx, 0x3C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + edx]
-			mov bx, ax
-			and ax, 0x7C1F // on isole les composantes rouges et bleu (en mode 555 c 0x7C1F)
-			and bx, 0x3C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + edx + 4]
-			mov bx, ax
-			and ax, 0x7C1F // on isole les composantes rouges et bleu (en mode 555 c 0x7C1F)
-			and bx, 0x3C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 2 * edx]
-			mov bx, ax
-			and ax, 0x7C1F
-			and bx, 0x3C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 2 * edx + 2]
-			mov bx, ax
-			and ax, 0x7C1F // on isole les composantes rouges et bleu (en mode 555 c 0x7C1F)
-			and bx, 0x3C0 
-			add ecx, eax
-			add ebp, ebx
-
-			mov ax, [esi + 2 * edx + 4]
-			mov bx, ax
-			and ax, 0x7C1F
-			and bx, 0x3C0 
-			add ecx, eax
-			add ebp, ebx
-
-			shr ecx, 3  
-			shr ebp, 3
-
-			and ecx, 0x7C1F
-			and ebp, 0x3C0
-
-			add edi, 2
-			or ecx, ebp
-			add esi, 2  
-			
-
-			dec dword ptr [esp]
-			mov [edi + edx], cx  
-			jnz boucleblur22
-		
-			add esp, 4 
-			popad
-	}
-
-	if(!nb_pix) {
-		ZeroMemory(ecran_courant + (nb_x * (nb_y - 2)) + (nb_x - 1), (nb_x + 1) * sizeof(short));
-		ZeroMemory(ecran_courant, (nb_x + 1) * sizeof(short));
-	}
+if (!mode555) {
+for (size_t i = 0; i < count; ++i) {
+USHORT p0 = esi[i];
+USHORT p1 = esi[i + 1];
+USHORT p2 = esi[i + 2];
+USHORT p3 = esi[i + row1];
+USHORT p4 = esi[i + row1 + 2];
+USHORT p5 = esi[i + row2];
+USHORT p6 = esi[i + row2 + 1];
+USHORT p7 = esi[i + row2 + 2];
+UINT rb = ((p0 & 0xF81F) + (p1 & 0xF81F) + (p2 & 0xF81F) + (p3 & 0xF81F) +
+           (p4 & 0xF81F) + (p5 & 0xF81F) + (p6 & 0xF81F) + (p7 & 0xF81F)) >> 3;
+UINT g  = ((p0 & 0x07C0) + (p1 & 0x07C0) + (p2 & 0x07C0) + (p3 & 0x07C0) +
+           (p4 & 0x07C0) + (p5 & 0x07C0) + (p6 & 0x07C0) + (p7 & 0x07C0)) >> 3;
+edi[i] = static_cast<USHORT>((rb & 0xF81F) | (g & 0x07C0));
+}
+} else {
+for (size_t i = 0; i < count; ++i) {
+USHORT p0 = esi[i];
+USHORT p1 = esi[i + 1];
+USHORT p2 = esi[i + 2];
+USHORT p3 = esi[i + row1];
+USHORT p4 = esi[i + row1 + 2];
+USHORT p5 = esi[i + row2];
+USHORT p6 = esi[i + row2 + 1];
+USHORT p7 = esi[i + row2 + 2];
+UINT rb = ((p0 & 0x7C1F) + (p1 & 0x7C1F) + (p2 & 0x7C1F) + (p3 & 0x7C1F) +
+           (p4 & 0x7C1F) + (p5 & 0x7C1F) + (p6 & 0x7C1F) + (p7 & 0x7C1F)) >> 3;
+UINT g  = ((p0 & 0x03C0) + (p1 & 0x03C0) + (p2 & 0x03C0) + (p3 & 0x03C0) +
+           (p4 & 0x03C0) + (p5 & 0x03C0) + (p6 & 0x03C0) + (p7 & 0x03C0)) >> 3;
+edi[i] = static_cast<USHORT>((rb & 0x7C1F) | (g & 0x03C0));
+}
 }
 
-
-
+if (!nb_pix) {
+ZeroMemory(ecran_courant + (static_cast<size_t>(nb_x) * (nb_y - 2)) + (nb_x - 1), (nb_x + 1) * sizeof(short));
+ZeroMemory(ecran_courant, (nb_x + 1) * sizeof(short));
+}
+}
 // Transformations
 int MathTrans::enabled = FALSE;
 int MathTrans::newtrans = TRUE;
@@ -1397,248 +313,49 @@ void MathTrans::Render(USHORT **ecran_courant, USHORT **ecran_precedent, UINT nb
 		/*	//bof pas de fast, sert à rien ...
 		if(fast) {	//?? le fast déconne, manque 1 ligne en bas quand nb_y impair ...
 			if(supportMMX) 
-				_asm {
-				pushad
-				mov ecx, max
-				mov edx, tmp
-				mov edi, scr_cour
-				mov esi, scr_pred
-				shl ecx, 1
-				sub ecx, 16
-				xor ebp, ebp
-
-				ALIGN 16
-boucle:
-				
-				mov eax, [edx + 2 * ebp]
-				mov ebx, [edx + 2 * ebp + 16]
-				add ebp, 16
-				movq mm0, [esi + eax * 2]
-				cmp ebp, ecx
-				movq mm1, [esi + ebx * 2]
-				movq [edi + ebp - 16], mm0
-				movq [edi + ebp - 8], mm1
-			
-				jb boucle
-
-				emms
-				popad
-				}
+				for (int k = 0; k < max; ++k) { int idx = tmp[k]; scr_cour[k] = (idx >= 0 && idx <= (int)taille) ? scr_pred[idx] : 0; }
 			else
-				_asm {
-				pushad
-				mov ecx, max
-				mov edx, tmp
-				mov edi, scr_cour
-				mov esi, scr_pred
-				shl ecx, 1
-				sub ecx, 16
-				xor ebp, ebp
-
-				ALIGN 16
-boucle2:
-
-				mov eax, [edx + 2 * ebp]
-				mov ebx, [edx + 2 * ebp + 8]
-				mov eax, [esi + eax * 2]
-				add ebp, 16
-				mov ebx, [esi + ebx * 2]
-				mov [edi + ebp - 16], eax
-				mov [edi + ebp - 12], ebx
-			
-				mov eax, [edx + 2 * ebp - 16]
-				mov ebx, [edx + 2 * ebp - 8]
-				mov eax, [esi + eax * 2]
-				cmp ebp, ecx
-				mov ebx, [esi + ebx * 2]
-				mov [edi + ebp - 8], eax
-				mov [edi + ebp - 4], ebx
-				jb boucle2
-
-				popad
-				}
+				for (int k = 0; k < max; ++k) { int idx = tmp[k]; scr_cour[k] = (idx >= 0 && idx <= (int)taille) ? scr_pred[idx] : 0; }
 		
 		}
 		else {	// Trans normale (pas rapide)
 			*/
 			//while(max--) scr_cour[max] = scr_pred[tmp[max]];
-			_asm {
-				pushad
-				mov ecx, max
-				mov edx, tmp
-				mov edi, scr_cour
-				mov esi, scr_pred
-				shl ecx, 1
-				sub ecx, 16
-				xor ebp, ebp
-
-				ALIGN 16
-boucle3:
-				//rien de pairable malheureusement à cause des transfer mémoire à chaque ligne
-				mov eax, [edx + 2 * ebp]
-				mov ebx, [edx + 2 * ebp + 4]
-				mov eax, [esi + eax * 2]
-				mov ebx, [esi + ebx * 2]
-				mov [edi + ebp], ax
-				mov [edi + ebp + 2], bx
-				//mov [edi + ebp], eax
-				//mov [edi + ebp + 2], ebx
-
-				mov eax, [edx + 2 * ebp + 8]
-				mov ebx, [edx + 2 * ebp + 12]
-				mov eax, [esi + eax * 2]
-				mov ebx, [esi + ebx * 2]
-				mov [edi + ebp + 4], ax
-				mov [edi + ebp + 6], bx
-				//mov [edi + ebp + 4], eax
-				//mov [edi + ebp + 6], ebx
-
-				mov eax, [edx + 2 * ebp + 16]
-				mov ebx, [edx + 2 * ebp + 20]
-				mov eax, [esi + eax * 2]
-				add ebp, 16
-				mov ebx, [esi + ebx * 2]
-				mov [edi + ebp - 8], ax
-				mov [edi + ebp - 6], bx
-				//mov [edi + ebp - 8], eax
-				//mov [edi + ebp - 6], ebx
-			
-				mov eax, [edx + 2 * ebp - 8]
-				mov ebx, [edx + 2 * ebp - 4]
-				mov eax, [esi + eax * 2]
-				cmp ebp, ecx
-				mov ebx, [esi + ebx * 2]
-				mov [edi + ebp - 4], ax
-				mov [edi + ebp - 2], bx
-				//mov [edi + ebp - 4], eax
-				//mov [edi + ebp - 2], ebx
-				jb boucle3
-			
-				popad
-			}
+			for (int k = 0; k < max; ++k) { int idx = tmp[k]; scr_cour[k] = (idx >= 0 && idx <= (int)taille) ? scr_pred[idx] : 0; }
 		//}	//paske plus de fast
 	} // trans par ligne ...
-	else { 
-		if(shift) {
-			if((!calc_x)||(calc_x == old_nb_x)) {
-				int l_y = (calc_y)?calc_y:old_nb_y;
-				int tmp2 = old_nb_x;
-				/*
-				if(fast) {
-					int old_nb_x_2 = (old_nb_x<<1);		
-					int old_nb_x2_2 = (old_nb_x2<<1);		
-					l_y >>= 1;
-					while(l_y) {
-						while(tmp2) scr_cour[tmp2] = scr_cour[tmp2 + old_nb_x] = scr_pred[tmp[--tmp2]];
-						scr_cour += old_nb_x_2; tmp2 = old_nb_x; tmp += old_nb_x2_2;
-						l_y--;
-					}
+	else {
+		int l_y = (calc_y > 0 && calc_y <= (int)old_nb_y) ? calc_y : (int)old_nb_y;
+		int max_x = (calc_x > 1 && calc_x <= (int)old_nb_x) ? (calc_x - 1) : (int)old_nb_x;
+		int stride_src = shift ? (int)old_nb_x2 : (int)old_nb_x;
+		int* table_base = sourcecoordtable;
+		int* table_end = sourcecoordtable + (shift ? taille2 : taille);
+
+		if (tmp < table_base) tmp = table_base;
+
+		while (l_y > 0) {
+			int tmp2 = max_x;
+			while (tmp2 > 0) {
+				--tmp2;
+				int* p_idx = tmp + tmp2;
+				if (p_idx >= table_base && p_idx < table_end) {
+					int idx = *p_idx;
+					scr_cour[tmp2] = (idx >= 0 && idx <= max) ? scr_pred[idx] : 0;
+				} else {
+					scr_cour[tmp2] = 0;
 				}
-				else
-				*/
-					//while(l_y--) {
-					while(l_y) {
-						while(tmp2) scr_cour[tmp2] = scr_pred[tmp[--tmp2]];
-						scr_cour += tmp2 = old_nb_x; tmp += old_nb_x2;
-						l_y--;
-					}
 			}
-			else {
-				int l_y = (calc_y)?calc_y:old_nb_y;
-				int tmp2 = --calc_x;
-				/*
-				if(fast) {
-					int old_nb_x_2 = (old_nb_x<<1);		
-					int old_nb_x2_2 = (old_nb_x2<<1);		
-					l_y >>= 1;
-					while(l_y) {
-						while(tmp2) scr_cour[tmp2] = scr_cour[tmp2 + old_nb_x] = scr_pred[tmp[--tmp2]];
-						scr_cour += old_nb_x_2; tmp2 = calc_x; tmp += old_nb_x2_2;
-						l_y--;
-					}
-				}
-				else
-				*/
-					//while(l_y--) {
-					while(l_y) {
-						while(tmp2) scr_cour[tmp2] = scr_pred[tmp[--tmp2]];
-						scr_cour += old_nb_x; tmp2 = calc_x; tmp += old_nb_x2;
-						l_y--;
-					}
-			}
+			scr_cour += old_nb_x;
+			tmp += stride_src;
+			l_y--;
 		}
-		else {
-			int l_y = (calc_y)?calc_y:old_nb_y;
-			int tmp2 = --calc_x;
-				/*
-				if(fast) {
-					int old_nb_x_2 = (old_nb_x<<1);		
-					l_y >>= 1;
-					while(l_y) {
-						while(tmp2) scr_cour[tmp2] = scr_cour[tmp2 + old_nb_x] = scr_pred[tmp[--tmp2]];
-						scr_cour += old_nb_x_2; tmp2 = calc_x; tmp += old_nb_x_2;
-						l_y--;
-					}
-				}
-				else
-				*/
-					//while(l_y--) {
-					while(l_y) {
-						while(tmp2) scr_cour[tmp2] = scr_pred[tmp[--tmp2]];
-						scr_cour += old_nb_x; tmp2 = calc_x; tmp += old_nb_x;
-						l_y--;
-					}
-		}
-			
-
-
-		/*
-		calc_y = (calc_y == MAX_HEIGHT)?MAX_HEIGHT - 1:calc_y;  // il faut aussi décrémenter calc_y sinon ça foire quand = 768 ??
-		_asm {	
-			pushad
-
-			mov edx, tmp
-			mov edi, scr_cour
-			mov eax, calc_y
-			mov ebx, nb_x
-			mov esi, scr_pred
-			sub edi, ebx
-			sub edi, ebx
-			sub edx, ebx
-			sub edx, ebx
-			sub edx, ebx
-			sub edx, ebx
-			sub esp, 4			// on s'alloue 4 octets
-			mov [esp], eax
-			dec [esp]
-
-boucle33:				
-			lea edi, [edi + ebx * 2] // ebx = nb_x
-			mov ecx, calc_x
-			lea edx, [edx + ebx * 4] 
-	
-			ALIGN 16
-boucle22:
-			mov eax, [edx + 4 * ecx]
-			mov ax, [esi + eax * 2]
-			dec ecx
-			mov [edi + 2 * ecx + 2], ax
-			
-			jns boucle22
-			
-			
-			dec dword ptr [esp]
-			jns boucle33
-
-			add esp,4	// on libère les 4 octets
-				
-			popad
-			}*/
 	}
-	
+
 	USHORT* tmp2 = *ecran_courant;	// et on inverse les pointeurs car screenback et en fait screen
 	*ecran_courant = *ecran_precedent; *ecran_precedent = tmp2;
 }
+
+
 
 void MathTrans::Recalculate(int sliding, int num, int pre) {
 	float old_x, old_y, angle, distance;
@@ -2385,6 +1102,7 @@ void Double(USHORT *dest, USHORT *src, UINT XRes, UINT YRes, int pitch) {
 	for(d = dest + (nb_x>>1) + (nb_y) * pitch, s = src + (nb_y - 1) * XRes, i = 0; i < nb_y - 1; i++, d += pitch, s -= XRes)
 		MemCopyInv(d, s, taille); 
 }
+
 
 
 

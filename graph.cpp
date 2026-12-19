@@ -3,39 +3,24 @@
 
 void ligne(unsigned short *ecran, int x1, int y1, int x2, int y2, unsigned short coul, int nb_x, int nb_y)
 {
-	//pas la peine de tracer la ligne si tout est en dehors
-	//if( ((x1 < 0)&&(x2 < 0))||((x1 >= nb_x)&&(x2 >= nb_x))||((y1 < 0)&&(y2 < 0))||((y1 >= nb_y)&&(y2 >= nb_y)) )
-	//	return ;
-	
-
 	int p1x = 1, p1y = 1, p2x = 1, p2y = 1;
 	int so, add1, add2, x, deltax, deltay;
 
 	deltax = x2 - x1;
-	deltay	= y2 - y1;
- 	
-	// gestion cliping
-	//if(x1 < 0) { x1 = 0; int rapx= x2 / fabsolue(deltax); y1 = y2 + deltay * rapx; }
-	//if(x2 < 0) { x2 = 0; int rapx= x1 / fabsolue(deltax); y2 = y1 + deltay * rapx; }
-	//if(y1 < 0) { y1 = 0; int rapy= y2 / fabsolue(deltay); x1 = x2 + deltax * rapy; }
-	//if(y2 < 0) { y2 = 0; int rapy= y1 / fabsolue(deltay); x2 = x1 + deltax * rapy; }
-	//if(x1 >= nb_x) { x1 = nb_x - 1; int difx = nb_x - 1 - x2; float rapx = difx / fabsolue(deltax); y1 = y2 + deltay * rapx; }
-	//if(x2 >= nb_x) { x2 = nb_x - 1; int difx = nb_x - 1 - x1; float rapx = difx / fabsolue(deltax); y2 = y1 + deltay * rapx; }
-	//if(y1 >= nb_y) { y1 = nb_y - 1; int dify = nb_y - 1 - y2; float rapy = dify / fabsolue(deltay); x1 = x2 + deltax * rapy; }
-	//if(y2 >= nb_y) { y2 = nb_y - 1; int dify = nb_y - 1 - y2; float rapy = dify / fabsolue(deltay); x1 = x2 + deltax * rapy; }
+	deltay = y2 - y1;
 
 	if (deltax < 0)
 	{
-		deltax =- deltax;
-		p1x =- 1;
+		deltax = -deltax;
+		p1x = -1;
 	}
- 
+
 	if (deltay < 0)
 	{
-		deltay =- deltay;
-		p1y =- 1;
+		deltay = -deltay;
+		p1y = -1;
 	}
-	
+
 	p2x = p1x;
 	p2y = p1y;
 
@@ -49,11 +34,29 @@ void ligne(unsigned short *ecran, int x1, int y1, int x2, int y2, unsigned short
 	else p2y = 0;
 
 	deltay += deltay;
-	add1 =- deltay;
+	add1 = -deltay;
 	so = deltay - deltax;
-	add2 =- (so - deltax);
+	add2 = -(so - deltax);
 	so = -so;
 
+#if defined(_M_X64) || defined(__x86_64__)
+	int steps = deltax;
+	while (steps >= 0) {
+		if (x1 >= 0 && x1 < nb_x && y1 >= 0 && y1 < nb_y) {
+			ecran[static_cast<size_t>(y1) * nb_x + x1] = coul;
+		}
+		if (so < 0) {
+			x1 += p1x;
+			y1 += p1y;
+			so += add2;
+		} else {
+			x1 += p2x;
+			y1 += p2y;
+			so += add1;
+		}
+		steps--;
+	}
+#else
 	__asm {
 		pushad
 
@@ -103,9 +106,8 @@ fin:
 		
 		popad
 	}
+#endif
 }
-
-
 
 void ligne_trans(unsigned short *ecran, int x1, int y1, int x2, int y2, unsigned short coul, int nb_x, int nb_y, int mode555)
 {
@@ -113,21 +115,21 @@ void ligne_trans(unsigned short *ecran, int x1, int y1, int x2, int y2, unsigned
 	int so, add1, add2, x, deltax, deltay;
 
 	deltax = x2 - x1;
- 
+
 	if (deltax < 0)
 	{
-		deltax =- deltax;
-		p1x =- 1;
+		deltax = -deltax;
+		p1x = -1;
 	}
 
-	deltay	= y2 - y1;
- 
+	deltay = y2 - y1;
+
 	if (deltay < 0)
 	{
-		deltay =- deltay;
-		p1y =- 1;
+		deltay = -deltay;
+		p1y = -1;
 	}
- 
+
 	p2x = p1x;
 	p2y = p1y;
 
@@ -142,73 +144,29 @@ void ligne_trans(unsigned short *ecran, int x1, int y1, int x2, int y2, unsigned
 		p2y = 0;
 
 	deltay += deltay;
-	add1 =- deltay;
+	add1 = -deltay;
 	so = deltay - deltax;
-	add2 =- (so - deltax);
+	add2 = -(so - deltax);
 	so = -so;
 
-/*	if(mode555) {
-restepix:
-		__asm {
-			pushad
-		
-			mov eax, y1
-			mov edi, ecran
-			mul nb_x
-			add eax, x1
-			add edi, eax
-			add edi, eax
-			mov dx, coul
-
-			mov cx, [edi]
-			/**
-			mov bx, dx
-			mov ax, cx
-
-			and dx, 0x7C1F
-			and	cx, 0x7C1F
-			and bx, 0x3E0
-			and ax, 0x3E0
-			add dx, cx
-			add bx, ax
-			//shr dx, 1
-			//shr bx, 1
-			and dx, 0x7C1F
-			and bx, 0x3E0
-		
-			or dx, bx
-			/**/
-/*			or dx, cx
-
-			mov [edi], dx
-			
-			popad
-	    }
-
-		if (so < 0)
-		{
+#if defined(_M_X64) || defined(__x86_64__)
+	int steps = deltax;
+	while (steps >= 0) {
+		if (x1 >= 0 && x1 < nb_x && y1 >= 0 && y1 < nb_y) {
+			ecran[static_cast<size_t>(y1) * nb_x + x1] |= coul;
+		}
+		if (so < 0) {
 			x1 += p1x;
 			y1 += p1y;
 			so += add2;
- 
-			if (deltax-- >= 0)
-				goto restepix;
- 
-			goto fin;
-		}
-		else
-		{
+		} else {
 			x1 += p2x;
 			y1 += p2y;
 			so += add1;
- 
-			if (deltax-- > 0)
-				goto restepix;
 		}
-fin:	;
+		steps--;
 	}
-	else {
-*/
+#else
 restepix2:
 		__asm {
 			pushad
@@ -222,23 +180,6 @@ restepix2:
 			mov dx, coul
 		
 			mov cx, [edi]
-			/**
-			mov bx, dx
-			mov ax, cx
-			
-			and dx, 0xF81F
-			and	cx, 0xF81F
-			and bx, 0x7E0
-			and ax, 0x7E0
-			add dx, cx
-			add bx, ax
-			shr dx, 1
-			shr bx, 1
-			and dx, 0xF81F
-			and bx, 0x7E0
-			
-			or dx, bx
-			/**/
 			or dx, cx
 			
 			mov [edi], dx
@@ -267,22 +208,22 @@ restepix2:
 				goto restepix2;
 		}
 fin2:	;
-//		}
+#endif
 }
 
 
 
 void SuperGraphe(unsigned short *screen, int x, int y, int diam, int taillept, int nbpoint, int ang, int param, unsigned short coul, unsigned int nb_x, unsigned int nb_y, int style) {
-// nbpoint est une valeur entre 1 et 5 correpondant à la densité du nb de point
+// nbpoint est une valeur entre 1 et 5 correpondant   la densit  du nb de point
 
 	int angle, angle2, diam_cour, decompt, incangle, incangle2, anglemax;
 	int d1, d2, x1, y1;
 	
-	// réajustement coordonnées pour qu'elles ne dépassent l'écran
+	// r ajustement coordonn es pour qu'elles ne d passent l' cran
 	x = maximum(x, 0); x = minimum(nb_x - 1, x);
 	y = maximum(y, 0); y = minimum(nb_y - 1, y);
 
-	// réajustement diamètre pour qu'il ne dépasse pas de l'écran
+	// r ajustement diam tre pour qu'il ne d passe pas de l' cran
 	//if( (x+diam+taillept)>=nb_x) diam = nb_x - x - taillept - 1;
 	//if( (y+diam+taillept)>=nb_y) diam = nb_y - y - taillept - 1;
 	//if( (x-diam)<0) diam = x - 1;
@@ -382,14 +323,14 @@ void ligne_graphe(unsigned short *ecran, int x1, int y1, int x2, int y2, unsigne
 	deltax = (negx)?(x1-x2):(x2-x1);
 	deltay = (negy)?(y1-y2):(y2-y1);
 	
-	// premier point toujours à (x1, y1)
+	// premier point toujours   (x1, y1)
 	point(ecran, x1, y1, coul, nb_x);
 	
-	// si un point à faire, on a fini
+	// si un point   faire, on a fini
 	if( (!deltax)||(deltax == 1) ) return;
 
 	
-	// allocation tab de décalage des y
+	// allocation tab de d calage des y
 	tabdecy = (int*)malloc(deltax*sizeof(int));
 	
 	// initialisation balance
@@ -399,7 +340,7 @@ void ligne_graphe(unsigned short *ecran, int x1, int y1, int x2, int y2, unsigne
 	if(debugfile) fprintf(debugfile, "deltax = %u\n", deltax);
 #endif
 
-	// calcul du tableau de décalage des x par rapport à x
+	// calcul du tableau de d calage des x par rapport   x
 	tabdecy[0] = 0;
 	for(i = 1; i<deltax; i++) {
 		tabdecy[i] = 0;

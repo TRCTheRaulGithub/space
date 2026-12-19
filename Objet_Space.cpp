@@ -1,4 +1,5 @@
 #include "objet_space.h"
+#include <intrin.h>
 
 void Space::GetIniConf(char *file)
 {
@@ -839,61 +840,20 @@ BeatEffect(FALSE), BeatTrans(FALSE), blitrotozoom(FALSE), blitzoom(BLITZOOMIN), 
 
 	
 Space::~Space()
-{ // destructeur = on libère tout !!
-
+{
 #ifdef _DEBUG
 	print_log("Destruction Space\n");
 #endif
 
 	KillViewMode(ViewMode);
-	
-	//on sauvegarde la configuration
-	char* ini_file = (char*)malloc(MAX_PATH * sizeof(char)); char string[32];
-	GetIniConf(ini_file); strcat(ini_file, "space.ini");
-	wsprintf(string,"%d",XWin);
-	WritePrivateProfileString("Space Config","X_Win",string,ini_file);
-	wsprintf(string,"%d",YWin);
-	WritePrivateProfileString("Space Config","Y_Win",string,ini_file);
-	wsprintf(string,"%d",WidthWin);
-	WritePrivateProfileString("Space Config","Width_Win",string,ini_file);
-	wsprintf(string,"%d",HeightWin);
-	WritePrivateProfileString("Space Config","Height_Win",string,ini_file);
-	wsprintf(string,"%d",DockMode);
-	WritePrivateProfileString("Space Config","Dock_Mode",string,ini_file);
-	wsprintf(string,"%d",WidthMode);
-	WritePrivateProfileString("Space Config","Width_Mode",string,ini_file);
-	wsprintf(string,"%d",HeightMode);
-	WritePrivateProfileString("Space Config","Height_Mode",string,ini_file);
-	wsprintf(string,"%d",WidthBack);
-	WritePrivateProfileString("Space Config","Width_Back",string,ini_file);
-	wsprintf(string,"%d",HeightBack);
-	WritePrivateProfileString("Space Config","Height_Back",string,ini_file);
-	wsprintf(string,"%d",DepthMode);
-	WritePrivateProfileString("Space Config","Depth_Mode",string,ini_file);
-	wsprintf(string,"%d",ResMode);
-	WritePrivateProfileString("Space Config","Res_Mode",string,ini_file);
-	wsprintf(string,"%d",DefXRes);
-	WritePrivateProfileString("Space Config","Def_X_Res",string,ini_file);
-	wsprintf(string,"%d",DefYRes);
-	WritePrivateProfileString("Space Config","Def_Y_Res",string,ini_file);
-	wsprintf(string,"%d",Mode555);
-	WritePrivateProfileString("Space Config","Mode_555",string,ini_file);
-	wsprintf(string,"%d",ViewMode);
-	WritePrivateProfileString("Space Config","View_Mode",string,ini_file);
-	wsprintf(string,"%d",Speed);
-	WritePrivateProfileString("Space Config","Speed",string,ini_file);
-	wsprintf(string,"%d",LoadRandom);
-	WritePrivateProfileString("Space Config","Load_Random",string,ini_file);
-		
-	SaveConf(Version);		// sauvegarde la config en cours (doit être avant killdata)
 
-	free(ini_file);
+	blitrotozoom = false;
 	free(Screen);
 	free(ScreenBack);
 
-	KillEffects();	//destruction effets & trans ..
+	KillEffects();
 
-	DestroyWindow(hMainWnd);
+	if (hMainWnd) DestroyWindow(hMainWnd);
 
 	if(DispModeHasChanged) ChangeDisplaySettings(NULL, 0);
 }
@@ -1520,47 +1480,47 @@ void Space::SetConf(char* fname/* char* section*/)
 	RandomGeoGraph = GetPrivateProfileInt("Space Preset", "Random_GeoGraph", RandomGeoGraph, ini_file);
 
 	//WaveForm
-	NbEff= GetPrivateProfileInt("Space Preset", "Nb_WaveForm", WaveFormEff::nombre, ini_file);
+	NbEff = min((int)GetPrivateProfileInt("Space Preset", "Nb_WaveForm", WaveFormEff::nombre, ini_file), MAX_WAVEFORM_EFFECTS);
 	for(i = 0; i < NbEff; i++)
 		WaveForm[i] = new WaveFormEff(WaveForm);
 
 	//CercleWave
-	NbEff= GetPrivateProfileInt("Space Preset", "Nb_CercleWave", CercleWaveEff::nombre, ini_file);
+	NbEff = min((int)GetPrivateProfileInt("Space Preset", "Nb_CercleWave", CercleWaveEff::nombre, ini_file), MAX_CERCLEWAVE_EFFECTS);
 	for(i = 0; i < NbEff; i++)
 		CercleWave[i] = new CercleWaveEff(CercleWave);
 	
 	//CercleBass
-	NbEff= GetPrivateProfileInt("Space Preset", "Nb_CercleBass", CercleBassEff::nombre, ini_file);
+	NbEff = min((int)GetPrivateProfileInt("Space Preset", "Nb_CercleBass", CercleBassEff::nombre, ini_file), MAX_CERCLEBASS_EFFECTS);
 	for(i = 0; i < NbEff; i++)
 		CercleBass[i] = new CercleBassEff();
 		
 	//Confettis
-	NbEff= GetPrivateProfileInt("Space Preset", "Nb_Confettis", ConfettisEff::nombre, ini_file);
+	NbEff = min((int)GetPrivateProfileInt("Space Preset", "Nb_Confettis", ConfettisEff::nombre, ini_file), MAX_CONFETTIS_EFFECTS);
 	for(i = 0; i < NbEff; i++)
 		Confettis[i] = new ConfettisEff();
 	
 	//MathShape
-	NbEff= GetPrivateProfileInt("Space Preset", "Nb_MathShape", MathShapeEff::nombre, ini_file);
+	NbEff = min((int)GetPrivateProfileInt("Space Preset", "Nb_MathShape", MathShapeEff::nombre, ini_file), MAX_MATHSHAPE_EFFECTS);
 	for(i = 0; i < NbEff; i++)
 		MathShape[i] = new MathShapeEff();
 	
 	//RotaLine
-	NbEff= GetPrivateProfileInt("Space Preset", "Nb_RotaLine", RotaLineEff::nombre, ini_file);
+	NbEff = min((int)GetPrivateProfileInt("Space Preset", "Nb_RotaLine", RotaLineEff::nombre, ini_file), MAX_ROTALINE_EFFECTS);
 	for(i = 0; i < NbEff; i++)
 		RotaLine[i] = new RotaLineEff(RotaLine);
 	
 	//LittleWave
-	NbEff= GetPrivateProfileInt("Space Preset", "Nb_LittleWave", LittleWaveEff::nombre, ini_file);
+	NbEff = min((int)GetPrivateProfileInt("Space Preset", "Nb_LittleWave", LittleWaveEff::nombre, ini_file), MAX_LITTLEWAVE_EFFECTS);
 	for(i = 0; i < NbEff; i++)
 		LittleWave[i] = new LittleWaveEff();
 	
 	//LittleMath
-	NbEff= GetPrivateProfileInt("Space Preset", "Nb_LittleMath", LittleMathEff::nombre, ini_file);
+	NbEff = min((int)GetPrivateProfileInt("Space Preset", "Nb_LittleMath", LittleMathEff::nombre, ini_file), MAX_LITTLEMATH_EFFECTS);
 	for(i = 0; i < NbEff; i++)
 		LittleMath[i] = new LittleMathEff();
 	
 	//GeoGraph
-	NbEff= GetPrivateProfileInt("Space Preset", "Nb_GeoGraph", GeoGraphEff::nombre, ini_file);
+	NbEff = min((int)GetPrivateProfileInt("Space Preset", "Nb_GeoGraph", GeoGraphEff::nombre, ini_file), MAX_GEOGRAPH_EFFECTS);
 	for(i = 0; i < NbEff; i++)
 		GeoGraph[i] = new GeoGraphEff(GeoGraph);
 	
@@ -1579,13 +1539,7 @@ void Space::SetConf(char* fname/* char* section*/)
 	BeatEffect = GetPrivateProfileInt("Space Preset", "Beat_Effect", BeatEffect, ini_file);
 	BeatTrans = GetPrivateProfileInt("Space Preset", "Beat_Trans", BeatTrans, ini_file);
 	//detection MMX
-	i = 0; _asm {
-		mov eax, 1			
-		cpuid				
-		and edx, 00800000h	
-		mov i, edx			
-	}
-	SupportMMX = (i)?TRUE:FALSE;
+	SupportMMX = TRUE;
 	//**/SupportMMX = FALSE;
 
 	free(ini_file);
@@ -1868,7 +1822,6 @@ int Space::Abandon(LONG error, char *mes, int DDError)
 }
 
 
-
 void Space::ResizeMainWnd()
 {
 	RECT rectwnd;
@@ -1881,687 +1834,8 @@ void Space::ResizeMainWnd()
 
 HMENU Space::MakeMenuConfig()
 {
-	UINT i;
-	char string[100];
-	HMENU MainMenuConfig;
-	HMENU DisplayMode;
-	HMENU FullScreen;
-	HMENU Resolution;
-	HMENU SpeedMenu;
-	HMENU Effects;
-	HMENU RandomEffects;
-	HMENU AddEffects;
-	HMENU RemoveEffects;
-	HMENU AllEffects;
-	HMENU ClearEffects;
-	HMENU RenderMenu;
-	/**/HMENU PresetMenu;
-	HMENU LoadConfig;
-	HMENU SaveConfig;
-	HMENU TransMenu;
-	HMENU TransShift;
-	HMENU MirrorMenu;
-	HMENU AllTrans;
-	HMENU Background;
-	HMENU Windowed;
-	HMENU Docked;
-	/**/
-	HMENU Config;
-	HMENU Customize;
-	HMENU Misc;
-	HMENU RotoBlitMenu;
-	HMENU RotationBlit;
-	HMENU ZoomBlit;
-	/**/
-	
-	MainMenuConfig = CreatePopupMenu();
-	/**/
-	Config = CreatePopupMenu();
-	Customize = CreatePopupMenu();
-	Misc = CreatePopupMenu();
-	RotoBlitMenu = CreatePopupMenu();
-	RotationBlit = CreatePopupMenu();
-	ZoomBlit = CreatePopupMenu();
-	/**/
-	DisplayMode = CreatePopupMenu();
-	FullScreen = CreatePopupMenu();
-	Resolution = CreatePopupMenu();
-	SpeedMenu = CreatePopupMenu();
-	Effects = CreatePopupMenu();
-	RandomEffects = CreatePopupMenu();
-	AddEffects = CreatePopupMenu();
-	RemoveEffects = CreatePopupMenu();
-	AllEffects = CreatePopupMenu();
-	ClearEffects = CreatePopupMenu();
-	TransMenu = CreatePopupMenu();
-	TransShift = CreatePopupMenu();
-	MirrorMenu = CreatePopupMenu();
-	AllTrans = CreatePopupMenu();
-	RenderMenu = CreatePopupMenu();
-	Background = CreatePopupMenu();
-	Windowed = CreatePopupMenu();
-	Docked = CreatePopupMenu();
-	/**/PresetMenu = CreatePopupMenu();
-	LoadConfig = CreatePopupMenu();
-	SaveConfig = CreatePopupMenu();
-	
-	//Création des sous-menu pricipaux
-	/**/
-	UINT Option = MF_BYPOSITION | MF_POPUP | MF_STRING;
-	InsertMenu(MainMenuConfig, 0, Option, (UINT)Config, "Config");
-	InsertMenu(MainMenuConfig, 1, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(MainMenuConfig, 2, Option, (UINT)Customize, "Custom");
-	InsertMenu(MainMenuConfig, 3, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(MainMenuConfig, 4, Option, (UINT)PresetMenu, "Presets");
-	InsertMenu(MainMenuConfig, 5, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(MainMenuConfig, 6, MF_BYPOSITION | MF_STRING, CLOSEPLUGIN, "Close Plugin");
-
-	InsertMenu(Config, 0, Option, (UINT)DisplayMode, "Display Mode");
-	InsertMenu(Config, 1, MF_SEPARATOR, NULL, NULL);
-	if( (ViewMode != FULLSCREEN)&&(ViewMode != BACKGROUND) )  {
-		InsertMenu(Config, 2, Option, (UINT)Resolution, "Resolution");
-		InsertMenu(Config, 3, MF_SEPARATOR, NULL, NULL);
-	}
-	InsertMenu(Config, 4, Option, (UINT)SpeedMenu, "Speed");
-
-	InsertMenu(Customize, 1, Option, (UINT)Effects, "Effects");
-	InsertMenu(Customize, 2, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(Customize, 3, Option, (UINT)RenderMenu, "Render");
-	InsertMenu(Customize, 4, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(Customize, 5, Option, (UINT)TransMenu, "Trans");
-	InsertMenu(Customize, 6, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(Customize, 7, Option, (UINT)Misc, "Misc");
-	
-	Option = MF_BYPOSITION | MF_POPUP | MF_STRING;
-	InsertMenu(Misc, 0, Option, (UINT)MirrorMenu, "Mirror");
-	InsertMenu(Misc, 1, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(Misc, 2, Option, (UINT)RotoBlitMenu, "Blit");
-	InsertMenu(Misc, 3, MF_SEPARATOR, NULL, NULL);
-
-	if(BeatEffect) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Misc, 4, Option, BEATEFFECT, "Effects Beat React");
-	if(BeatTrans) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Misc, 5, Option, BEATTRANS, "Trans Beat React");
-
-	//menu effets 
-	if(Flashis) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Effects, 0, Option, FLASHIS, "Prim color");
-	//if(OnBassChange) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	//else Option = MF_BYPOSITION | MF_STRING;
-	//InsertMenu(Effects, 2, Option, ONBASSCHANGE, "Beat Reaction");
-	InsertMenu(Effects, 3, MF_SEPARATOR, NULL, NULL);
-
-	Option = MF_BYPOSITION | MF_POPUP | MF_STRING;
-	if( (RandomWaveForm)||(RandomCercleWave)||(RandomCercleBass)||(RandomConfettis)||(RandomMathShape)||(RandomRotaLine)||(RandomLittleWave)||(RandomLittleMath)||(RandomGeoGraph) )
-		InsertMenu(Effects, 4, MF_BYPOSITION | MF_POPUP | MF_STRING | MF_CHECKED, (UINT)RandomEffects, "Randomly");
-	else InsertMenu(Effects, 4, Option, (UINT)RandomEffects, "Randomly");
-	InsertMenu(Effects, 5, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(Effects, 6, Option, (UINT)AddEffects, "Add");
-	InsertMenu(Effects, 7, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(Effects, 8, Option, (UINT)RemoveEffects, "Remove");
-	InsertMenu(Effects, 9, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(Effects, 10, Option, (UINT)AllEffects, "All");
-	InsertMenu(Effects, 11, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(Effects, 12, Option, (UINT)ClearEffects, "Clear");
-
-
-	//création des différents modes de vue
-	if(ViewMode == FULLSCREEN) Option = MF_BYPOSITION | MF_POPUP | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_POPUP | MF_STRING;
-	InsertMenu(DisplayMode, 0, Option, (UINT)FullScreen, "Fullscreen");
-	InsertMenu(DisplayMode, 1, MF_SEPARATOR, NULL, NULL);
-
-	if(ViewMode == BACKGROUND) Option = MF_BYPOSITION | MF_POPUP | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_POPUP | MF_STRING;
-	InsertMenu(DisplayMode, 2, Option, (UINT)Background, "Background");
-	InsertMenu(DisplayMode, 3, MF_SEPARATOR, NULL, NULL);
-
-	if(ViewMode == WINDOWED) Option = MF_BYPOSITION | MF_POPUP | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_POPUP | MF_STRING;
-	InsertMenu(DisplayMode, 4, Option, (UINT)Windowed, "Windowed");
-	InsertMenu(DisplayMode, 5, MF_SEPARATOR, NULL, NULL);
-
-	if(ViewMode == DOCKED) Option = MF_BYPOSITION | MF_POPUP | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_POPUP | MF_STRING;
-	InsertMenu(DisplayMode, 6, Option, (UINT)Docked, "Docked");
-	InsertMenu(DisplayMode, 7, MF_SEPARATOR, NULL, NULL);
-
-	if(Mode555 == TRUE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(DisplayMode, 8, Option, MODE555, "15 bpp (555)");
-	InsertMenu(DisplayMode, 9, MF_SEPARATOR, NULL, NULL);
-
-	if(ShowFPS == TRUE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(DisplayMode, 10, Option, FPS, "View FPS (F4)");
-
-
-	//création des différents fullscreen
-	i = 0;
-	while(ModeSupport[i][0])
-	{
-		wsprintf(string, "%dX%d", ModeSupport[i][0], ModeSupport[i][1]);
-		if( (WidthMode == ModeSupport[i][0])&&(HeightMode == ModeSupport[i][1]) ) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(FullScreen, i, Option, FS + i, string);
-		i++;
-	}
-
-	//création des différents background
-	if(WidthBack == 160) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Background, 0, Option, BG160, "160 X 100");
-
-	if(HeightBack == 200) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Background, 1, Option, BG200, "320 X 200");
-
-	if(HeightBack == 240) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Background, 2, Option, BG240, "320 X 240");
-
-	if(WidthBack == 400) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Background, 3, Option, BG400, "400 X 300");
-
-	if(WidthBack == 512) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Background, 4, Option, BG512, "512 X 384");
-
-	if(WidthBack == 640) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Background, 5, Option, BG640, "640 X 480");
-
-	if(WidthBack == 800) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Background, 6, Option, BG800, "800 X 600");
-
-	if(WidthBack == 1024) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Background, 7, Option, BG1024, "1024 X 768");
-
-
-	//création des différents Docks
-	if(DockMode == LITTLEDOCK) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Docked, 0, Option, LITTLEDOCK, "Little Dock");
-
-	if(DockMode == BOTTOMDOCK) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Docked, 1, Option, BOTTOMDOCK, "Bottom Dock");
-
-	if(DockMode == TOPDOCK) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Docked, 2, Option, TOPDOCK, "Top Dock");
-
-	if(DockMode == RIGHTDOCK) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Docked, 3, Option, RIGHTDOCK, "RightDock");
-
-	if(DockMode == LEFTDOCK) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Docked, 4, Option, LEFTDOCK, "LeftDock");
-
-
-	//création des différents windows
-	if( (WidthWin == 320)&&(HeightWin == 200) ) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Windowed, 1, Option, WIN320, "320 X 200");
-
-	if( (WidthWin == 400)&&(HeightWin == 300) ) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Windowed, 2, Option, WIN400, "400 X 300");
-
-	if( (WidthWin == 512)&&(HeightWin == 384) ) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Windowed, 3, Option, WIN512, "512 X 384");
-
-	if( (WidthWin == 640)&&(HeightWin == 480) ) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Windowed, 4, Option, WIN640, "640 X 480");
-
-	wsprintf(string, "defined (%d X %d)", WidthWin, HeightWin);
-	if( ( (WidthWin != 320)||(HeightWin != 200) )&&( (WidthWin != 400)||(HeightWin != 300) )&&( (WidthWin != 512)||(HeightWin != 384) )&&( (WidthWin != 640)||(HeightWin != 480) )/*&&( (WidthWin != 800)||(HeightWin != 600) )&&( (WidthWin != 1024)||(HeightWin != 768) )*/ )
-		Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(Windowed, 7, Option, WINDEFINED, string);
-
-
-	//création des différents modes de résolutions
-	if( (ViewMode != FULLSCREEN)&&(ViewMode != BACKGROUND) ) {
-		if(ResMode == AUTORES) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(Resolution, 5, Option, AUTORES, "Auto");
-
-		if(ResMode == AUTODEMIRES) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(Resolution, 1, Option, AUTODEMIRES, "Auto / 2 (Faster)");
-
-		if(ResMode == DEFINEDRES) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(Resolution, 2, Option, DEFINEDRES, "Defined");
-	}
-
-	
-	//création des différents rapiditées
-	if(Speed == SPEED20) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(SpeedMenu, 0, Option, SPEED20, "20 FPS");
-
-	if(Speed == SPEED30) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(SpeedMenu, 1, Option, SPEED30, "30 FPS");
-
-	if(Speed == SPEED45) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(SpeedMenu, 2, Option, SPEED45, "45 FPS");
-
-	if(Speed == SPEED60) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(SpeedMenu, 3, Option, SPEED60, "60 FPS");
-
-	if(Speed == SPEEDMAX) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(SpeedMenu, 4, Option, SPEEDMAX, "MAX");
-
-	// création des effets
-	Option = MF_BYPOSITION | MF_STRING;
-	
-	wsprintf(string, "Waveform (%d)", WaveFormEff::nombre);
-	if(RandomWaveForm) InsertMenu(RandomEffects, 0, MF_BYPOSITION | MF_STRING | MF_CHECKED, RANDOMWAVEFORM, string);
-	else InsertMenu(RandomEffects, 0, MF_BYPOSITION | MF_STRING, RANDOMWAVEFORM, string);
-	InsertMenu(AddEffects, 0, Option, ADDWAVEFORM, string);
-	InsertMenu(RemoveEffects, 0, Option, REMOVEWAVEFORM, string);
-	InsertMenu(AllEffects, 0, Option, ALLWAVEFORM, string);
-	InsertMenu(ClearEffects, 0, Option, CLEARWAVEFORM, string);
-	
-	wsprintf(string, "CercleWave (%d)", CercleWaveEff::nombre);
-	if(RandomCercleWave) InsertMenu(RandomEffects, 1, MF_BYPOSITION | MF_STRING | MF_CHECKED, RANDOMCERCLEWAVE, string);
-	else InsertMenu(RandomEffects, 1, MF_BYPOSITION | MF_STRING, RANDOMCERCLEWAVE, string);
-	InsertMenu(AddEffects, 1, Option, ADDCERCLEWAVE, string);
-	InsertMenu(RemoveEffects, 1, Option, REMOVECERCLEWAVE, string);
-	InsertMenu(AllEffects, 1, Option, ALLCERCLEWAVE, string);
-	InsertMenu(ClearEffects, 1, Option, CLEARCERCLEWAVE, string);
-		
-	wsprintf(string, "Concentric Bass (%d)", CercleBassEff::nombre);
-	if(RandomCercleBass) InsertMenu(RandomEffects, 2, MF_BYPOSITION | MF_STRING | MF_CHECKED, RANDOMCERCLEBASS, string);
-	else InsertMenu(RandomEffects, 2, MF_BYPOSITION | MF_STRING, RANDOMCERCLEBASS, string);
-	InsertMenu(AddEffects, 2, Option, ADDCERCLEBASS, string);
-	InsertMenu(RemoveEffects, 2, Option, REMOVECERCLEBASS, string);
-	InsertMenu(AllEffects, 2, Option, ALLCERCLEBASS, string);
-	InsertMenu(ClearEffects, 2, Option, CLEARCERCLEBASS, string);
-	
-	wsprintf(string, "Confettis (%d)", ConfettisEff::nombre);
-	if(RandomConfettis) InsertMenu(RandomEffects, 3, MF_BYPOSITION | MF_STRING | MF_CHECKED, RANDOMCONFETTIS, string);
-	else InsertMenu(RandomEffects, 3, MF_BYPOSITION | MF_STRING, RANDOMCONFETTIS, string);
-	InsertMenu(AddEffects, 3, Option, ADDCONFETTIS, string);
-	InsertMenu(RemoveEffects, 3, Option, REMOVECONFETTIS, string);
-	InsertMenu(AllEffects, 3, Option, ALLCONFETTIS, string);
-	InsertMenu(ClearEffects, 3, Option, CLEARCONFETTIS, string);
-
-	wsprintf(string, "MathShape (%d)", MathShapeEff::nombre);
-	if(RandomMathShape) InsertMenu(RandomEffects, 4, MF_BYPOSITION | MF_STRING | MF_CHECKED, RANDOMMATHSHAPE, string);
-	else InsertMenu(RandomEffects, 4, MF_BYPOSITION | MF_STRING, RANDOMMATHSHAPE, string);
-	InsertMenu(AddEffects, 4, Option, ADDMATHSHAPE, string);
-	InsertMenu(RemoveEffects, 4, Option, REMOVEMATHSHAPE, string);
-	InsertMenu(AllEffects, 4, Option, ALLMATHSHAPE, string);
-	InsertMenu(ClearEffects, 4, Option, CLEARMATHSHAPE, string);
-
-	wsprintf(string, "RotaLine (%d)", RotaLineEff::nombre);
-	if(RandomRotaLine) InsertMenu(RandomEffects, 5, MF_BYPOSITION | MF_STRING | MF_CHECKED, RANDOMROTALINE, string);
-	else InsertMenu(RandomEffects, 5, MF_BYPOSITION | MF_STRING, RANDOMROTALINE, string);
-	InsertMenu(AddEffects, 5, Option, ADDROTALINE, string);
-	InsertMenu(RemoveEffects, 5, Option, REMOVEROTALINE, string);
-	InsertMenu(AllEffects, 5, Option, ALLROTALINE, string);
-	InsertMenu(ClearEffects, 5, Option, CLEARROTALINE, string);
-
-	wsprintf(string, "LittleWave (%d)", LittleWaveEff::nombre);
-	if(RandomLittleWave) InsertMenu(RandomEffects, 6, MF_BYPOSITION | MF_STRING | MF_CHECKED, RANDOMLITTLEWAVE, string);
-	else InsertMenu(RandomEffects, 6, MF_BYPOSITION | MF_STRING, RANDOMLITTLEWAVE, string);
-	InsertMenu(AddEffects, 6, Option, ADDLITTLEWAVE, string);
-	InsertMenu(RemoveEffects, 6, Option, REMOVELITTLEWAVE, string);
-	InsertMenu(AllEffects, 6, Option, ALLLITTLEWAVE, string);
-	InsertMenu(ClearEffects, 6, Option, CLEARLITTLEWAVE, string);
-
-
-	wsprintf(string, "LittleMath (%d)", LittleMathEff::nombre);
-	if(RandomLittleMath) InsertMenu(RandomEffects, 7, MF_BYPOSITION | MF_STRING | MF_CHECKED, RANDOMLITTLEMATH, string);
-	else InsertMenu(RandomEffects, 7, MF_BYPOSITION | MF_STRING, RANDOMLITTLEMATH, string);
-	InsertMenu(AddEffects, 7, Option, ADDLITTLEMATH, string);
-	InsertMenu(RemoveEffects, 7, Option, REMOVELITTLEMATH, string);
-	InsertMenu(AllEffects, 7, Option, ALLLITTLEMATH, string);
-	InsertMenu(ClearEffects, 7, Option, CLEARLITTLEMATH, string);
-
-
-	wsprintf(string, "GeoGraph (%d)", GeoGraphEff::nombre);
-	if(RandomGeoGraph) InsertMenu(RandomEffects, 8, MF_BYPOSITION | MF_STRING | MF_CHECKED, RANDOMGEOGRAPH, string);
-	else InsertMenu(RandomEffects, 8, MF_BYPOSITION | MF_STRING, RANDOMGEOGRAPH, string);
-	InsertMenu(AddEffects, 8, Option, ADDGEOGRAPH, string);
-	InsertMenu(RemoveEffects, 8, Option, REMOVEGEOGRAPH, string);
-	InsertMenu(AllEffects, 8, Option, ALLGEOGRAPH, string);
-	InsertMenu(ClearEffects, 8, Option, CLEARGEOGRAPH, string);
-
-
-	//transformation
-	if(Trans.enabled == TRUE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(TransMenu, 0, Option, MATHENABLED, "Enabled");
-	InsertMenu(TransMenu, 1, MF_SEPARATOR, NULL, NULL);
-
-	//if(!Trans.random) {
-	if(TransBefore == TRUE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(TransMenu, 2, Option, MATHTRANSBEFORE, "After Effects");
-	InsertMenu(TransMenu, 3, MF_SEPARATOR, NULL, NULL);
-	//}
-	
-	if(Trans.random) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(TransMenu, 4, Option, MATHRANDOM, "Random Mode");
-	InsertMenu(TransMenu, 5, MF_SEPARATOR, NULL, NULL);
-
-	if(Trans.noise) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(TransMenu, 6, Option, MATHNOISE, "Noise");
-	InsertMenu(TransMenu, 7, MF_SEPARATOR, NULL, NULL);
-
-	if(Trans.random) {
-		if(Trans.slide) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransMenu, 8, Option, MATHSLIDE, "Slide");
-		InsertMenu(TransMenu, 9, MF_SEPARATOR, NULL, NULL);
-		InsertMenu(TransMenu, 10, MF_BYPOSITION | MF_STRING, MATHNEXT, "Next");
-	}
-	else {
-//		if(Trans.type != NOMOVE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED | MF_POPUP;
-		/*else*/ Option = MF_BYPOSITION | MF_STRING | MF_POPUP;
-		InsertMenu(TransMenu, 8, Option, (UINT)AllTrans, "Trans");
-
-		if(Trans.type == NOMOVE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 0, Option, MATHNOMOVE, "NoMove");
-
-		if(Trans.type == ZOOMIN) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 1, Option, MATHZOOMIN, "Zoom In");
-
-		if(Trans.type == ZOOMOUT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 2, Option, MATHZOOMOUT, "Zoom Out");
-
-		if(Trans.type == ROTATION) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 3, Option, MATHROTATION, "Rotation");
-
-		if(Trans.type == ROTOZOOMIN) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 4, Option, MATHROTOZOOMIN, "Rotozoom In");
-
-		if(Trans.type == ROTOZOOMOUT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 5, Option, MATHROTOZOOMOUT, "Rotozoom Out");
-
-		if(Trans.type == PETALES) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 6, Option, MATHPETALES, "Crunchy");
-
-		if(Trans.type == ZARB) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 7, Option, MATHZARB, "Spider");
-
-		if(Trans.type == TUNNEL) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 8, Option, MATHTUNNEL, "Tunnel");
-		
-		if(Trans.type == CYCLONE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 9, Option, MATHCYCLONE, "Cyclone");
-		
-		/*if(Trans.type == ROTOBRICK) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 8, Option, MATHROTOBRICK, "RotoBrick");
-		*/
-		if(Trans.type == HORIZOOM) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 10, Option, MATHHORIZOOM, "HoriZoom");
-		
-		if(Trans.type == VERTIZOOM) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 11, Option, MATHVERTIZOOM, "VertiZoom");
-		
-		if(Trans.type == RAYSUN) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 12, Option, MATHRAYSUN, "SunRay");
-		
-/*		if(Trans.type == WATER) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 12, Option, MATHWATER, "Water");
-*/		
-		if(Trans.type == BIROTOZOOM) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 13, Option, MATHBIROTOZOOM, "Bi-RotoZoom");
-		
-		if(Trans.type == BIZOOM) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 14, Option, MATHBIZOOM, "Bi-Zoom");
-		
-		if(Trans.type == ROTOSUN) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 15, Option, MATHROTOSUN, "WaveSun");
-		
-		if(Trans.type == BOX) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 16, Option, MATHBOX, "Box");
-		
-		if(Trans.type == ROTOTUNNEL) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 17, Option, MATHROTOTUNNEL, "RotoTunnel");
-		
-		if(Trans.type == WATERZOOM) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 18, Option, MATHWATERZOOM, "WaterZoom");
-		
-		if(Trans.type == GALAXY) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 19, Option, MATHGALAXY, "Galaxy");
-		
-		if(Trans.type == VERTIPERSP) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 20, Option, MATHVERTIPERSP, "VertiPersp");
-
-		if(Trans.type == HORIPERSP) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 21, Option, MATHHORIPERSP, "HoriPersp");
-		
-		if(Trans.type == CYCLOFLOWER) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 22, Option, MATHCYCLOFLOWER, "CyCloFlower");
-
-		if(Trans.type == ILLUSION) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 23, Option, MATHILLUSION, "Illusion");
-
-		if(Trans.type == SWIRLOUT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 24, Option, MATHSWIRLOUT, "Swirl Out");
-
-		if(Trans.type == IMPLOSE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 25, Option, MATHIMPLOSE, "Implose");
-
-		if(Trans.type == SHADOWIN) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(AllTrans, 26, Option, MATHSHADOWIN, "Shadow In");
-	}
-
-		InsertMenu(TransMenu, 11, MF_SEPARATOR, NULL, NULL);
-		if(Trans.shift != NOSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED | MF_POPUP;
-		else Option = MF_BYPOSITION | MF_STRING | MF_POPUP;
-		InsertMenu(TransMenu, 12, Option, (UINT)TransShift, "Moving");
-
-		if(Trans.shift == NOSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransShift, 1, Option, MATHNOSHIFT, "No");
-
-		if(Trans.shift == TOPLEFTSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransShift, 2, Option, MATHTOPLEFTSHIFT, "Top Left");
-
-		if(Trans.shift == TOPSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransShift, 3, Option, MATHTOPSHIFT, "Top");
-
-		if(Trans.shift == TOPRIGHTSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransShift, 4, Option, MATHTOPRIGHTSHIFT, "Top Right");
-
-		if(Trans.shift == RIGHTSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransShift, 5, Option, MATHRIGHTSHIFT, "Right");
-
-		if(Trans.shift == BOTTOMRIGHTSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransShift, 6, Option, MATHBOTTOMRIGHTSHIFT, "Bottom Right");
-
-		if(Trans.shift == BOTTOMSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransShift, 7, Option, MATHBOTTOMSHIFT, "Bottom");
-
-		if(Trans.shift == BOTTOMLEFTSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransShift, 8, Option, MATHBOTTOMLEFTSHIFT, "Bottom Left");
-
-		if(Trans.shift == LEFTSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransShift, 9, Option, MATHLEFTSHIFT, "Left");
-
-		if(Trans.shift == BASSSHIFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransShift, 10, Option, MATHBASSSHIFT, "Free");
-
-		/*	// bof ! sert pas à grand chose
-		InsertMenu(TransMenu, 13, MF_SEPARATOR, NULL, NULL);
-		if(Trans.fast) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(TransMenu, 14, Option, MATHTRANSFAST, "Fast");
-		*/
-
-	//création des différents rendus
-	if(Fade == TRUE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RenderMenu, 0, Option, FADEOUT, "Fadeout");
-	InsertMenu(RenderMenu, 1, MF_SEPARATOR, NULL, NULL);
-
-	if( (Render != CLEARSCREEN)&&(Render != NORENDER) ) {
-		if(Blend == TRUE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-		else Option = MF_BYPOSITION | MF_STRING;
-		InsertMenu(RenderMenu, 2, Option, BLEND, "Blend");
-		InsertMenu(RenderMenu, 3, MF_SEPARATOR, NULL, NULL);
-	}
-
-	if(Render == CLEARSCREEN) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RenderMenu, 4, Option, CLEARSCREEN, "Clear Buffer");
-	
-	if(Render == QBLUR) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RenderMenu, 5, Option, QBLUR, "Fast BLur");
-
-	if(Render == NBLUR) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RenderMenu, 6, Option, NBLUR, "Normal Blur");
-
-	if(Render == SBLUR) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RenderMenu, 7, Option, SBLUR, "Slow Blur");
-
-	if(RandomMirror) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(MirrorMenu, 0, Option, RANDOMMIRROR, "Random");
-	InsertMenu(MirrorMenu, 1, MF_SEPARATOR, NULL, NULL);
-
-	if(Mirror == NOMIRROR) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(MirrorMenu, 2, Option, NOMIRROR, "No");
-
-	if(Mirror == VERMIRROR) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(MirrorMenu, 3, Option, VERMIRROR, "Vertical");
-
-	if(Mirror == HORMIRROR) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(MirrorMenu, 4, Option, HORMIRROR, "Horizontal");
-
-	if(Mirror == DOUMIRROR) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(MirrorMenu, 5, Option, DOUMIRROR, "Double");
-
-	if(LoadRandom == TRUE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(PresetMenu, 0, Option, LOADRANDOM, "Load Randomly");
-	InsertMenu(PresetMenu, 1, MF_SEPARATOR, NULL, NULL);
-	Option = MF_BYPOSITION | MF_POPUP | MF_STRING;
-	InsertMenu(PresetMenu, 2, Option, (UINT)LoadConfig, "Load");
-	InsertMenu(PresetMenu, 3, MF_SEPARATOR, NULL, NULL);
-	InsertMenu(PresetMenu, 4, Option, (UINT)SaveConfig, "Save As");
-
-	//Chargement Config et Sauvegarde Config
-	{
-		UINT pos = 0;
-		char** presets = GetPresets();
-		
-		InsertMenu(SaveConfig, 0, MF_BYPOSITION | MF_STRING, SAVECONF, "new");
-		InsertMenu(LoadConfig, 0, MF_BYPOSITION | MF_STRING, LOADCONF, "new");
-
-		while( (presets[pos++])&&(pos < 0x1000) )  {
-			if(strcmp(presets[pos - 1], Version)) InsertMenu(LoadConfig, pos, MF_BYPOSITION | MF_STRING, LOADCONF + pos, presets[pos - 1]);
-			if( (strcmp(presets[pos - 1], "default"))&&(strcmp(presets[pos - 1], Version)) ) InsertMenu(SaveConfig, pos, MF_BYPOSITION | MF_STRING, SAVECONF + pos, presets[pos - 1]);
-			free(presets[pos - 1]);		
-		}
-	
-		free(presets);
-	}
-
-	if(blitrotozoom) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RotoBlitMenu, 0, Option, BLITENABLED, "Enabled");
-	InsertMenu(RotoBlitMenu, 1, MF_SEPARATOR, NULL, NULL);
-	
-	if(blitzoom == BLITNOZOOM) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RotoBlitMenu, 2, Option, BLITNOZOOM, "No Zoom");
-	if(blitzoom == BLITZOOMIN) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RotoBlitMenu, 3, Option, BLITZOOMIN, "Zoom In");
-	if(blitzoom == BLITZOOMOUT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RotoBlitMenu, 4, Option, BLITZOOMOUT, "Zoom Out");
-	if(blitzoom == BLITZOOMBEAT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RotoBlitMenu, 5, Option, BLITZOOMBEAT, "Zoom Beat");
-	InsertMenu(RotoBlitMenu, 6, MF_SEPARATOR, NULL, NULL);
-	
-	if(blitrotation == BLITNOROTATE) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RotoBlitMenu, 7, Option, BLITNOROTATE, "No Rotation");
-	if(blitrotation == BLITROTATELEFT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RotoBlitMenu, 8, Option, BLITROTATELEFT, "Rot. Left");
-	if(blitrotation == BLITROTATERIGHT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RotoBlitMenu, 9, Option, BLITROTATERIGHT, "Rot. Right");
-	if(blitrotation == BLITROTATEBEAT) Option = MF_BYPOSITION | MF_STRING | MF_CHECKED;
-	else Option = MF_BYPOSITION | MF_STRING;
-	InsertMenu(RotoBlitMenu, 10, Option, BLITROTATEBEAT, "Rot. On Beat");
-
-
-
-	return MainMenuConfig;
+    return NULL;
 }
-
 
 int Space::RunMenuConfigSel(UINT Choix)
 {
@@ -3560,6 +2834,8 @@ error:;
 // uniquement pour le mode windowed
 //void Space::SetWindowSize() {
 void Space::SetSizeRectWnd(int width, int height, int style, int exstyle, int *dec) {
+	if (!hMainWnd) return;
+
 	RECT r;
 	POINT p;
 	int my_width = WidthWin, my_height = HeightWin;
@@ -3592,4 +2868,6 @@ void Space::SetSizeRectWnd(int width, int height, int style, int exstyle, int *d
 	MoveWindow(hMainWnd, r.left, r.top, (r.right - r.left + 1), (r.bottom - r.top + 1), TRUE);
 	ShowWindow(hMainWnd, SW_SHOW);
 }
+
+
 

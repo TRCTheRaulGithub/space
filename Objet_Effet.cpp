@@ -87,7 +87,7 @@ UINT GetInterpoledCoul(UINT coul, UINT destcoul, int mode555, int inc) {
 }
 
 
-//Objet GeoGraph : des grandes figures mathématiques
+//Objet GeoGraph : des grandes figures math matiques
 int GeoGraphEff::nombre = 0;
 
 GeoGraphEff::GeoGraphEff(GeoGraphEff *GeoGraph[MAX_GEOGRAPH_EFFECTS]) {
@@ -100,9 +100,9 @@ GeoGraphEff::GeoGraphEff(GeoGraphEff *GeoGraph[MAX_GEOGRAPH_EFFECTS]) {
 	basecoul = GetCoul(basecoul, 0, 1); basecoul <<= 16;
 	nextcoul = GetCoul(nextcoul, 0, 1);
 
-	if(nombre == 1) // première création, le cercle est au centre de l'écran
+	if(nombre == 1) // premi re cr ation, le cercle est au centre de l' cran
 		decal = NO;
-	else			// sinon il est décalé d'un rayon de cercle par rapport au centre
+	else			// sinon il est d cal  d'un rayon de cercle par rapport au centre
 		decal = YES;
 	
 	if(nombre > 1)
@@ -159,7 +159,7 @@ void GeoGraphEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, int mode555, int 
 	}
 
 
-	if(GetTickCount() - counter2 > 2500) {	// si 1,5 secondes sont passés, on change le style
+	if(GetTickCount() - counter2 > 2500) {	// si 1,5 secondes sont pass s, on change le style
 		counter2 = GetTickCount();
 		style = rand()%4;
 		basecoul = rand() % 19;
@@ -217,7 +217,7 @@ void GeoGraphEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, int mode555, int 
 
 
 
-//Objet LittleMath : des ptits figures mathématiques
+//Objet LittleMath : des ptits figures math matiques
 int LittleMathEff::nombre = 0;
 
 LittleMathEff::LittleMathEff() {
@@ -275,7 +275,7 @@ void LittleMathEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, int mode555, in
 	x = rand()%nb_x;
 	y = rand()%nb_y;
 
-	if(GetTickCount() - counter > 2500) {	// si 1,5 secondes sont passés, on change le style
+	if(GetTickCount() - counter > 2500) {	// si 1,5 secondes sont pass s, on change le style
 		counter = GetTickCount();
 		style = rand()%4;
 		basecoul = rand() % 19;
@@ -341,7 +341,7 @@ void LittleWaveEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, unsigned char *
 	int new_type = type;
 
 	int center_x = (nb_x>>1), center_y = (nb_y>>1);
-	int rayonx = (nb_x>>2), rayony = (nb_y>>2);//, rayonx2, rayony2;	// rayon = 1/4 écran
+	int rayonx = (nb_x>>2), rayony = (nb_y>>2);//, rayonx2, rayony2;	// rayon = 1/4  cran
 	
 	if(oldmode555 != mode555)  {
 		basecoul = rand() % 19;
@@ -389,15 +389,15 @@ void LittleWaveEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, unsigned char *
 		coul = bleu|(vert<<5)|(rouge<<dr);
 	}
 
-	if(!coul) return;	// si couleur = noir on ne dessine rien car ça fait plutôt moche...
+	if(!coul) return;	// si couleur = noir on ne dessine rien car  a fait plut t moche...
 
 
-	// calcul des coordonées
+	// calcul des coordon es
 	x1 = center_x + ((rayonx * cosinus(angle1))>>16) + ((rayonx * cosinus(angle2))>>16);
 	y1 = center_y + ((rayony * sinus(angle3))>>16) + ((rayony * sinus(angle4))>>16);
 
 	// calcul des nouveaux angles
-	angle1 += (accel>>3) + rand()%(1 + (accel>>4)); //(vitesse déplacement, min = 1)
+	angle1 += (accel>>3) + rand()%(1 + (accel>>4)); //(vitesse d placement, min = 1)
 	angle2 += (accel>>2) + rand()%(1 + (accel>>3));
 	angle3 += (accel>>3) + rand()%(1 + (accel>>4));
 	angle4 += (accel>>2) + rand()%(1 + (accel>>3));
@@ -466,7 +466,7 @@ void CercleBassEff::Render(USHORT *screen, UCHAR bass, UINT nb_x, UINT nb_y, int
 	
 	//for (int angle = inca; angle < 512; angle += inca)
 	for (int angle = inca; angle < 256; angle += inca)
-	{  /// à débugger car dépassements mémoire lors de passage shade winamp en winamp en mode little docks !!!
+	{  ///   d bugger car d passements m moire lors de passage shade winamp en winamp en mode little docks !!!
 			while ((basecoul>>16) == nextcoul) nextcoul = GetCoul(rand()%8, mode555, primary);
 			// interpolage de la couleur de base avec la prochaine:
 			basecoul = GetInterpoledCoul(basecoul, nextcoul, mode555, 12);
@@ -550,7 +550,7 @@ void WaveFormEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, unsigned char *wa
 {
 	UINT decalage;
 	int temp, incangle;
-	static oldmode555 = 0;
+	static int oldmode555 = 0;
 
 	if(oldmode555 != mode555)  {
 		basecoul = rand() % 19;
@@ -598,7 +598,7 @@ void WaveFormEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, unsigned char *wa
 		coul = bleu|(vert<<5)|(rouge<<dr);
 	}
 	
-	// si couleur = noir, rien à afficher ...
+	// si couleur = noir, rien   afficher ...
 	if(!coul) return;
 
 	
@@ -693,9 +693,9 @@ CercleWaveEff::CercleWaveEff(CercleWaveEff *Cercle[MAX_CERCLEWAVE_EFFECTS])
 	nombre++;
 	
 	pos = nombre;
-	if(nombre == 1) // première création, le cercle est au centre de l'écran
+	if(nombre == 1) // premi re cr ation, le cercle est au centre de l' cran
 		decal = NO;
-	else			// sinon il est décalé d'un rayon de cercle par rapport au centre
+	else			// sinon il est d cal  d'un rayon de cercle par rapport au centre
 		decal = YES;
 	
 	if(nombre > 1)
@@ -775,7 +775,7 @@ void CercleWaveEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, unsigned char *
 	///**/int i, inci, aa = (angle<<6), a = (angle<<6);
 	int x, y, data;
 	int hx = nb_x * accel, hy = nb_y * accel, hhx, hhy;
-	hx /= 1024; hy /= 1024;	// doit être au moins > 7 * 128  sinon ça peut foirer
+	hx /= 1024; hy /= 1024;	// doit  tre au moins > 7 * 128  sinon  a peut foirer
 
 	if( (!hx)||(!hy) ) return;
 	inci = 512;
@@ -832,7 +832,7 @@ void ConfettisEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, int mode555, int
 	int coord_x, coord_y;//, val;
 	USHORT sav_couleur, r_coul, v_coul, b_coul, couleur;
 
-	nb_y -= (taille + 2) ; //pour ne pas avoir de problème de débordement de confettis
+	nb_y -= (taille + 2) ; //pour ne pas avoir de probl me de d bordement de confettis
 
 	sav_couleur = GetCoul(randomcoul, mode555, primary);
 
@@ -878,7 +878,7 @@ void ConfettisEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, int mode555, int
 			vert = ( (mode555)?((vert>0x1F)?0x1F:vert):((vert>0x3F)?0x3F:vert) );
 			rouge = ((rouge>0x1F)?0x1F:rouge);
 			couleur = bleu|(vert<<5)|(rouge<<dr);
-			if(acc) if((rand()%acc)>4) taille_conf = taille;	// + de grandes étoiles tirant vers le blanc
+			if(acc) if((rand()%acc)>4) taille_conf = taille;	// + de grandes  toiles tirant vers le blanc
 		}
 
 		//affichage		
@@ -952,7 +952,7 @@ void MathShapeEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, unsigned char *w
 	int coul;
 	
 
-	// avant ça crashait si cété pas multiplié par 2  à cause de taille_point apparement
+	// avant  a crashait si c t  pas multipli  par 2    cause de taille_point apparement
 	//accel <<= 1;
 	/**/accel *= 1.5;
 
@@ -995,7 +995,7 @@ void MathShapeEff::Render(USHORT *screen, UINT nb_x, UINT nb_y, unsigned char *w
 		create = FALSE;
 		type = rand()%4;
 		compteur = 0;
-		// en dessous de 200 ça peut crasher ??? (à 175 ca crashe ...)
+		// en dessous de 200  a peut crasher ??? (  175 ca crashe ...)
 		//taille_point = 1 + ( ((nb_x + nb_y)>>2) + ((nb_x + nb_y)>>2) )/100;
 		taille_point = 1 + ( ((nb_x + nb_y)>>1) )/100;
 		//taille_point = 1 + ( ((nb_x + nb_y)>>2) + ((nb_x + nb_y)>>2) )/200;

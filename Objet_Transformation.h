@@ -1,16 +1,13 @@
 #ifndef _TRANS_H_
 #define _TRANS_H_
 
-//#pragma vector
-
 #include <windows.h>
-#include "objet_effet.h"		// pour connaitre éventuellement les effets en cours
+#include "objet_effet.h"
 #include "graph.h"
 #include <math.h>
 #include <assert.h>
 
-
-#define NOMOVE 0		// définition des différentes transformations
+#define NOMOVE 0
 #define ZOOMIN 1
 #define ROTATION 2
 #define ROTOZOOMIN 3
@@ -18,11 +15,9 @@
 #define ZARB 5
 #define TUNNEL 6
 #define CYCLONE 7
-//#define ROTOBRICK 8
 #define HORIZOOM 9
 #define VERTIZOOM 10
 #define RAYSUN 11
-//#define WATER 12
 #define BIROTOZOOM 13
 #define BIZOOM 14
 #define ROTOSUN 15
@@ -40,7 +35,7 @@
 #define SHADOWIN 25
 #define ROTOZOOMOUT 26
 
-//les shifts
+// les shifts
 #define NOSHIFT 0
 #define BASSSHIFT 1
 #define TOPLEFTSHIFT 2
@@ -59,70 +54,16 @@ typedef unsigned short USHORT;
 typedef unsigned char UCHAR;
 typedef unsigned int UINT;
 
-//copie de mémoire (à 8 pixel près) en octets
-
-/*
-inline void FastMemCopy(void* dest, void* source, UINT nb, int supportMMX) {
-	if(supportMMX)
-	__asm {
-		push eax
-		push ecx
-		push esi
-		push edi
-
-		mov ecx, nb  
-		mov esi, source
-		sub ecx, 16
-		mov edi, dest
-		ALIGN 16
-
-boucleclr:	
-		movq mm0, [esi + ecx]
-		movq mm1, [esi + ecx + 8]
-		movq [edi + ecx], mm0
-		movq [edi + ecx + 8], mm1
-
-		sub ecx, 16
-		jns boucleclr
-
-		emms
-
-		pop edi
-		pop esi
-		pop ecx
-		pop eax
-	}
-	else
-	__asm {
-		pushad
-
-		mov ecx, nb  
-		mov esi, source
-		mov edi, dest
-		sub ecx, 16
-		ALIGN 16
-
-boucleclr2:	
-		mov eax, dword ptr [esi + ecx]
-		mov ebx, dword ptr [esi + 4 + ecx]
-		mov dword ptr [edi + ecx], eax
-		mov dword ptr [edi + 4 + ecx], ebx
-		mov eax, dword ptr [esi + 8 + ecx]
-		mov ebx, dword ptr [esi + 12 + ecx]
-		mov dword ptr [edi + 8 + ecx], eax
-		mov dword ptr [edi + 12 + ecx], ebx
-		
-		sub ecx, 16
-		jns boucleclr2
-
-		popad
-
-	}
-}
-*/
-
-//copie de mémoire inversée (copie depuis source + nb vers source) en octets
+// copie de mémoire inversée (copie depuis source + nb vers dest) en octets
 inline void MemCopyInv(void *dest, void *source, UINT nb) {
+#if defined(_M_X64) || defined(__x86_64__)
+	USHORT* d = static_cast<USHORT*>(dest);
+	const USHORT* s = static_cast<const USHORT*>(source);
+	int count = static_cast<int>(nb >> 1);
+	for (int i = 0; i < count; ++i) {
+		d[i] = s[count - 1 - i];
+	}
+#else
 	__asm {
 		pushad
 
@@ -141,6 +82,7 @@ boucle:
 
 		popad
 	}
+#endif
 }
 
 // les différents renders
@@ -151,42 +93,37 @@ void Slow(USHORT *screen, USHORT *screenback, UINT nb_x, UINT nb_y, int mode555,
 void FastWater(USHORT *screen, USHORT *screenback, UINT nb_x, UINT nb_y, int mode555, int supportMMX, int nb_pix = 0);
 void NormalWater(USHORT *screen, USHORT *screenback, UINT nb_x, UINT nb_y, int mode555, int supportMMX, int nb_pix = 0);
 
-
-//les transformations mathématiques
+// les transformations mathématiques
 struct MathTrans {
-	static int enabled;				// TRUE si les transformations sont activées
-	static UINT type;				// correspond au type de la transformation courante
-	static int newtrans;			// TRUE si une nouvelle transformation doit être affichée
-	UINT nexttype;					// correspond au type de la transformation courante
-	int random;						// TRUE si les transformations sont choisies au hasard
-	int noise;						// TRUE si on ajoute un noise sur les transformations
-	int shift;						// indique le "shift" appliqué
-	int slide;						// TRUE si les transformations apparaissent en slide
-	//int fast;						// TRUE si transformations rapide (+ pixelisées)
-	int time2;						// compteur pour le slide
-	int* sourcecoordtable;			// tableau contenant les coordonnées sources de l'image (transformation)
-	int n_x, n_y;					// dimension tableau precalcul distance et angle
-	UINT old_nb_x, old_nb_y;		// par rapport à la taille écran
-	UINT old_nb_x2, old_nb_y2;		// par rapport à la taille du tableau de transformation (mode moving)
-	int* presourcecoordtable;		// second tableau précalculé
-	float* distance_angle[2];		// tableau de précalcul des distances et angles (plus de 6 mégas !!!)
-	UINT taille;					// ces variables permettent de ne pas répéter les calculs
-	UINT taille2;					// les variables se terminant par '2' se rapportent à la transformation "moving"
-	/**/
+	static int enabled;
+	static UINT type;
+	static int newtrans;
+	UINT nexttype;
+	int random;
+	int noise;
+	int shift;
+	int slide;
+	int time2;
+	int* sourcecoordtable;
+	int n_x, n_y;
+	UINT old_nb_x, old_nb_y;
+	UINT old_nb_x2, old_nb_y2;
+	int* presourcecoordtable;
+	float* distance_angle[2];
+	UINT taille;
+	UINT taille2;
 	int deplacement_x, deplacement_y;
-	int delta_nbx, delta_nby;		// permet au cercle wave de se centrer sur le tunnel
-	/**/
+	int delta_nbx, delta_nby;
 	int center_x, center_y;			
 	int center_x2, center_y2;		
-	int old_pos, pos;		;		// positions dans le précalcul dde la transformation
+	int old_pos, pos;
 	float coef_x, coef_y;
 	float distancemax;
 	float coef_x2, coef_y2;
 	float distancemax2;
 	MathTrans();
 	~MathTrans();
-	void Recalculate(int sliding = FALSE, int num = 0, int pre = FALSE);	// calcul d'une nouvelle transformation (en sliding, pre ou normal)
-	//void Render(USHORT **ecran_courant, USHORT **ecran_precedent, UINT nb_x, UINT nb_y, int supportMMX, int accel, int calc_x, int calc_y);
+	void Recalculate(int sliding = FALSE, int num = 0, int pre = FALSE);
 	void Render(USHORT **ecran_courant, USHORT **ecran_precedent, UINT nb_x, UINT nb_y, int supportMMX, int accel, int calc_x, int calc_y, bool bassdetected);
 };
 
@@ -194,6 +131,5 @@ struct MathTrans {
 void Horizontal(USHORT *screen, USHORT *screenback, UINT nb_x, UINT nb_y, int pitch);
 void Vertical(USHORT *screen, USHORT *screenback, UINT nb_x, UINT nb_y, int pitch);
 void Double(USHORT *screen, USHORT *screenback, UINT nb_x, UINT nb_y, int pitch);
-
 
 #endif
